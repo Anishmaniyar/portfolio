@@ -3,6 +3,7 @@ import ConnectRow from "../components/ConnectRow";
 import QuoteSection from "../components/QuoteSection";
 import SkillsSection from "../components/SkillsSection";
 import SiteFooter from "../components/SiteFooter";
+import Sky from "../components/Sky";
 import ThemeToggle from "../components/ThemeToggle";
 import WorkSection from "../components/WorkSection";
 import WritingSection from "../components/WritingSection";
@@ -62,9 +63,10 @@ function MailIcon() {
 
 export default function Home() {
   return (
-    <div className="flex min-h-screen flex-col items-center bg-background">
-      <main className="flex w-full flex-1 flex-col px-6">
-        <div className="pt-16 pb-16">
+    <div className="relative isolate flex min-h-screen flex-col items-center bg-background">
+      <Sky />
+      <main className="page relative z-10 flex w-full flex-1 flex-col px-6">
+        <div className="pb-16">
           <header id="top" className="flex flex-wrap items-center gap-4">
             <AvatarStack />
             <div className="min-w-0 flex-1">

@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Vendored, prebuilt ascii-sky runtime (MIT).
+    "src/lib/ascii-sky/**",
   ]),
 ]);
 

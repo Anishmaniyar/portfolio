@@ -1728,3 +1728,66 @@ html[data-theme="light"] .connect-link:hover {
 html[data-theme="light"] .connect-text a svg {
   color: #000000;
 }
+
+/* ------------------------------------------------------------------ */
+/* ASCII sky header band                                               */
+/* ------------------------------------------------------------------ */
+
+:root {
+  --sky-hero: 240px;
+  --sky-faint: 280px;
+}
+
+@media (min-width: 768px) {
+  :root {
+    --sky-hero: 360px;
+    --sky-faint: 400px;
+  }
+}
+
+/* Background layer: a top-of-page sky band only, pinned behind content.
+   The full native canvas is clipped/faded before the page body. */
+.sky {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 692.25px;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.sky-frame {
+  position: absolute;
+  inset: 0;
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    #000 0,
+    #000 calc(var(--sky-hero) - 60px),
+    rgb(0 0 0 / 0.13) var(--sky-faint),
+    rgb(0 0 0 / 0.065) calc(var(--sky-hero) + 300px),
+    transparent
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    #000 0,
+    #000 calc(var(--sky-hero) - 60px),
+    rgb(0 0 0 / 0.13) var(--sky-faint),
+    rgb(0 0 0 / 0.065) calc(var(--sky-hero) + 300px),
+    transparent
+  );
+}
+
+/* Narrow, centred column pushed into the lower half of the viewport. */
+.page {
+  max-width: 680px;
+  padding-block-start: clamp(240px, 56vh, 620px);
+  padding-block-end: 5rem;
+}
+
+@media (max-width: 767px) {
+  .page {
+    padding-block-start: clamp(200px, 30vh, 340px);
+  }
+}
