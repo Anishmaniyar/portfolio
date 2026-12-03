@@ -14,7 +14,7 @@ export default function ArchitectureDiagram({
   if (!images || images.length === 0) return null;
   return (
     <div className="cs-arch-figures">
-      {images.map((image) => (
+      {images.map((image, index) => (
         <figure key={image.src} className="cs-arch-figure">
           <a
             href={image.src}
@@ -32,7 +32,10 @@ export default function ArchitectureDiagram({
             />
           </a>
           <figcaption className="cs-arch-caption">
-            {image.caption} — click to expand
+            <span className="cs-fig-label">
+              FIG. {String(index + 1).padStart(2, "0")}
+            </span>{" "}
+            — {image.caption}
           </figcaption>
         </figure>
       ))}

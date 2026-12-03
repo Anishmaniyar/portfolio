@@ -1,6 +1,7 @@
 import AvatarStack from "../components/AvatarStack";
 import ConnectRow from "../components/ConnectRow";
 import QuoteSection from "../components/QuoteSection";
+import SearchButton from "../components/SearchButton";
 import SkillsSection from "../components/SkillsSection";
 import SiteFooter from "../components/SiteFooter";
 import Sky from "../components/Sky";
@@ -76,6 +77,7 @@ export default function Home() {
               </div>
               <div className="text-muted mt-1">Backend Engg</div>
             </div>
+            <SearchButton />
             <ThemeToggle />
           </header>
 

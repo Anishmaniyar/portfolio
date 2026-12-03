@@ -59,7 +59,7 @@ export const PROJECTS: Project[] = [
   {
     id: "zolt",
     name: "Zolt",
-    description: "Job scheduling and execution with durable PostgreSQL state.",
+    description: "Durable job scheduling on PostgreSQL.",
     href: "/work/zolt",
     repo: "https://github.com/Anishmaniyar/Zolt",
     tech: [
@@ -75,8 +75,7 @@ export const PROJECTS: Project[] = [
   {
     id: "ascend",
     name: "Ascend",
-    description:
-      "Backend-focused aptitude preparation platform for placement and interview practice.",
+    description: "Aptitude practice for placements and interviews.",
     href: "/work/ascend",
     repo: "https://github.com/Anishmaniyar/Ascend",
     live: "https://ascend-aptitude.vercel.app",
@@ -85,8 +84,7 @@ export const PROJECTS: Project[] = [
   {
     id: "cruor",
     name: "Cruor",
-    description:
-      "Blood donation and hospital inventory platform for donor engagement, blood traceability, and cross-hospital coordination.",
+    description: "Blood donation, traceability, and hospital inventory.",
     href: "/work/cruor",
     repo: "https://github.com/Anishmaniyar/Cruor",
     live: "https://cruor-drop.vercel.app/",

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Google_Sans_Flex } from "next/font/google";
+import CommandPalette from "../components/CommandPalette";
 import SoundProvider from "../components/SoundProvider";
 import {
   OG_IMAGE,
@@ -60,6 +61,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           }}
         />
         <SoundProvider />
+        <CommandPalette />
         {children}
       </body>
     </html>

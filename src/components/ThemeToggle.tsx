@@ -1,33 +1,18 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import {
+  getServerTheme,
+  getTheme,
+  subscribeTheme,
+  toggleTheme,
+} from "../lib/theme";
 
 /*
  * Minimal light/dark switch. The theme is applied to <html data-theme>
  * before paint by the inline script in app/layout.tsx; this button only
  * flips it, persists the choice, and shows the current mode's mark.
  */
-
-type Theme = "dark" | "light";
-
-const THEME_EVENT = "themechange";
-
-function subscribe(onChange: () => void) {
-  window.addEventListener(THEME_EVENT, onChange);
-  window.addEventListener("storage", onChange);
-  return () => {
-    window.removeEventListener(THEME_EVENT, onChange);
-    window.removeEventListener("storage", onChange);
-  };
-}
-
-function getTheme(): Theme {
-  return document.documentElement.dataset.theme === "light" ? "light" : "dark";
-}
-
-function getServerTheme(): Theme {
-  return "dark";
-}
 
 function MoonIcon() {
   return (
@@ -67,18 +52,10 @@ function SunIcon() {
 }
 
 export default function ThemeToggle() {
-  const theme = useSyncExternalStore(subscribe, getTheme, getServerTheme);
+  const theme = useSyncExternalStore(subscribeTheme, getTheme, getServerTheme);
 
   const toggle = () => {
-    const next: Theme = theme === "dark" ? "light" : "dark";
-    document.documentElement.dataset.theme = next;
-    document.documentElement.style.colorScheme = next;
-    try {
-      window.localStorage.setItem("theme", next);
-    } catch {
-      /* storage unavailable — the choice just won't persist */
-    }
-    window.dispatchEvent(new Event(THEME_EVENT));
+    toggleTheme();
   };
 
   return (

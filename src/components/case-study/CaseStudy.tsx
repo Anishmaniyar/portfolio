@@ -1,49 +1,26 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { CaseStudy } from "../../data/case-studies";
+import { TECH_LABELS } from "../../data/projects";
 import ArchitectureDiagram from "./ArchitectureDiagram";
 import ProjectActions from "./ProjectActions";
-
-/*
- * Shared case-study layout. Sections render only when the data
- * supports them — repo/live buttons appear only when verified URLs
- * are set, and the hero visual is a clearly-marked placeholder until
- * a real asset is added at public/images/work/<slug>.png.
- */
-
-function HeroVisual({ study }: { study: CaseStudy }) {
-  if (study.heroImage) {
-    return (
-      <div className="cs-visual">
-        <Image
-          src={study.heroImage}
-          alt={`${study.name} product screenshot`}
-          width={1400}
-          height={788}
-          priority
-        />
-      </div>
-    );
-  }
-  return (
-    <div className="cs-visual cs-visual-empty" aria-hidden="true">
-      Product visual coming soon — add public/images/work/{study.slug}.png
-    </div>
-  );
-}
 
 export default function CaseStudyPage({ study }: { study: CaseStudy }) {
   return (
     <article>
       <Link href="/#work" className="cs-back" data-cuelume-navigate="">
-        <span aria-hidden="true">←</span> Work
+        <span aria-hidden="true">←</span> All Projects
       </Link>
 
       <header className="cs-hero">
+        <p className="cs-index">Projects / {study.index}</p>
         <div className="cs-hero-top">
           <div className="cs-hero-main">
             <h1>{study.name}</h1>
             <p className="cs-tagline">{study.tagline}</p>
+            <p className="cs-meta">
+              {study.primaryLanguage} · {study.category} · {study.domain}
+            </p>
           </div>
           {study.repo || study.live ? (
             <ProjectActions repo={study.repo} live={study.live} />
@@ -51,10 +28,26 @@ export default function CaseStudyPage({ study }: { study: CaseStudy }) {
         </div>
       </header>
 
-      <HeroVisual study={study} />
+      {study.heroImage ? (
+        <div className="cs-visual">
+          <Image
+            src={study.heroImage}
+            alt={`${study.name} product screenshot`}
+            width={1400}
+            height={788}
+            priority
+          />
+        </div>
+      ) : null}
 
-      <section aria-labelledby={`${study.slug}-problem-solution`}>
-        <h2 id={`${study.slug}-problem-solution`}>Problem &amp; Solution</h2>
+      <section aria-labelledby={`${study.slug}-architecture`}>
+        <h2 id={`${study.slug}-architecture`}>Architecture</h2>
+        <p className="cs-body">{study.flow}</p>
+        <ArchitectureDiagram images={study.architectureImages} />
+      </section>
+
+      <section aria-labelledby={`${study.slug}-overview`}>
+        <h2 id={`${study.slug}-overview`}>Overview</h2>
         <div className="cs-highlight">
           <h3>Problem</h3>
           <p className="cs-body">{study.problem}</p>
@@ -65,39 +58,68 @@ export default function CaseStudyPage({ study }: { study: CaseStudy }) {
         </div>
       </section>
 
-      <section aria-labelledby={`${study.slug}-architecture`}>
-        <h2 id={`${study.slug}-architecture`}>Architecture</h2>
-        <ArchitectureDiagram images={study.architectureImages} />
-        <p className="cs-body">{study.flow}</p>
-      </section>
+      {study.results && study.results.length > 0 ? (
+        <section aria-labelledby={`${study.slug}-results`}>
+          <h2 id={`${study.slug}-results`}>Engineering results</h2>
+          <div className="cs-results">
+            {study.results.map((result) => (
+              <div key={result.label} className="cs-result">
+                <p className="cs-result-label">{result.label}</p>
+                <p className="cs-result-value">{result.value}</p>
+                <p className="cs-body">{result.context}</p>
+              </div>
+            ))}
+          </div>
+        </section>
+      ) : null}
 
-      <section aria-labelledby={`${study.slug}-decisions`}>
-        <h2 id={`${study.slug}-decisions`}>Engineering Decisions</h2>
-        {study.highlights.map((h) => (
-          <div key={h.title} className="cs-highlight">
-            <h3>{h.title}</h3>
-            <p className="cs-body">{h.body}</p>
+      <section aria-labelledby={`${study.slug}-highlights`}>
+        <h2 id={`${study.slug}-highlights`}>Engineering highlights</h2>
+        {study.highlights.map((highlight) => (
+          <div key={highlight.title} className="cs-highlight">
+            <h3>{highlight.title}</h3>
+            <p className="cs-body">{highlight.body}</p>
           </div>
         ))}
       </section>
 
-      {study.testing ? (
-        <section aria-labelledby={`${study.slug}-testing`}>
-          <h2 id={`${study.slug}-testing`}>Testing &amp; Results</h2>
-          <p className="cs-body">{study.testing}</p>
-        </section>
-      ) : null}
+      <section aria-labelledby={`${study.slug}-how-it-works`}>
+        <h2 id={`${study.slug}-how-it-works`}>How it works</h2>
+        <ol className="cs-steps">
+          {study.diagram.map((node, index) => (
+            <li key={node.title} className="cs-step">
+              <span className="cs-step-num" aria-hidden="true">
+                {String(index + 1).padStart(2, "0")}
+              </span>
+              <div>
+                <h3 className="cs-step-title">{node.title}</h3>
+                <p className="cs-step-body">{node.sub}</p>
+              </div>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      <section aria-labelledby={`${study.slug}-decisions`}>
+        <h2 id={`${study.slug}-decisions`}>Design decisions</h2>
+        {study.decisions.map((decision) => (
+          <div key={decision.title} className="cs-highlight">
+            <h3>{decision.title}</h3>
+            <p className="cs-body">{decision.body}</p>
+          </div>
+        ))}
+      </section>
 
       {study.challenges ? (
         <section aria-labelledby={`${study.slug}-challenges`}>
-          <h2 id={`${study.slug}-challenges`}>Challenges &amp; Learnings</h2>
+          <h2 id={`${study.slug}-challenges`}>Challenges &amp; learnings</h2>
           <p className="cs-body">{study.challenges}</p>
         </section>
       ) : null}
 
       {study.limitations && study.limitations.length > 0 ? (
         <section aria-labelledby={`${study.slug}-limitations`}>
-          <h2 id={`${study.slug}-limitations`}>Limitations &amp; next steps</h2>
+          <h2 id={`${study.slug}-limitations`}>Known limitations</h2>
           <ul className="cs-list">
             {study.limitations.map((item) => (
               <li key={item}>{item}</li>
@@ -106,13 +128,27 @@ export default function CaseStudyPage({ study }: { study: CaseStudy }) {
         </section>
       ) : null}
 
+      <section aria-labelledby={`${study.slug}-stack`}>
+        <h2 id={`${study.slug}-stack`}>Technology stack</h2>
+        <div className="cs-stack">
+          {study.stack.map((group) => (
+            <div key={group.label} className="cs-stack-group">
+              <h3>{group.label}</h3>
+              <p className="cs-stack-items">
+                {group.ids.map((id) => TECH_LABELS[id]).join(" · ")}
+              </p>
+            </div>
+          ))}
+        </div>
+      </section>
+
       <footer className="cs-footer">
         <span className="cs-nav">
           <Link href={`/work/${study.next.slug}`} data-cuelume-navigate="">
             Next project: {study.next.name} →
           </Link>
           <Link href="/#work" data-cuelume-navigate="">
-            Back to Work
+            All Projects
           </Link>
         </span>
       </footer>

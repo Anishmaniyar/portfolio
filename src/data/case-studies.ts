@@ -49,34 +49,55 @@ export interface EngineeringHighlight {
   body: string;
 }
 
+export interface EngineeringResult {
+  label: string;
+  value: string;
+  context: string;
+}
+
+export interface StackGroup {
+  label: string;
+  ids: TechId[];
+}
+
 export interface CaseStudy {
   slug: "zolt" | "ascend" | "cruor";
+  index: string;
   name: string;
   tagline: string;
+  primaryLanguage: string;
+  category: string;
+  domain: string;
   tech: TechId[];
   repo?: string;
   live?: string;
-  /** e.g. "/images/work/zolt.png" — placeholder renders while unset. */
+  /** e.g. "/images/work/zolt.png" — renders only when a real asset is set. */
   heroImage?: string;
   problem: string;
   solution: string;
   diagram: DiagramNode[];
-  /** System-design PNGs served from /public/architecture. */
+  /** System-design images served from /public/architecture. */
   architectureImages?: ArchitectureImage[];
   flow: string;
   highlights: EngineeringHighlight[];
-  testing?: string;
+  decisions: EngineeringHighlight[];
+  results?: EngineeringResult[];
   challenges?: string;
   limitations?: string[];
+  stack: StackGroup[];
   next: { slug: CaseStudy["slug"]; name: string };
 }
 
 export const CASE_STUDIES: CaseStudy[] = [
   {
     slug: "zolt",
+    index: "01",
     name: "Zolt",
     tagline:
       "Durable background-job scheduling on PostgreSQL, delivered through BullMQ.",
+    primaryLanguage: "TypeScript",
+    category: "Backend",
+    domain: "Job scheduling",
     tech: ["typescript", "nodejs", "express", "postgresql", "redis", "bullmq"],
     repo: "https://github.com/Anishmaniyar/Zolt",
     problem:
@@ -126,21 +147,50 @@ export const CASE_STUDIES: CaseStudy[] = [
         body: "Only pre-registered handlers run (SEND_EMAIL); every write endpoint is Zod-validated behind AppError middleware. No arbitrary code, no malformed payloads past the boundary.",
       },
     ],
-    testing:
-      "A Vitest suite (run via the repo's vitest script) executes against a dedicated test database, covering execution success, failure handling, and transaction rollback. A recorded checkpoint reported 73 passing tests across 11 files with type-check and build green — historical, not re-verified against the current tree. No load-test or production metrics exist.",
+    decisions: [
+      {
+        title: "PostgreSQL as the store of record",
+        body: "The API writes job state to PostgreSQL and nothing else; Redis and BullMQ carry delivery only. Separate jobs and executions tables keep retries from overwriting history. The trade-off is a polling scheduler rather than treating the queue as the database.",
+      },
+      {
+        title: "Claim before enqueue",
+        body: "The scheduler flips SCHEDULED → QUEUED in Postgres through a (status, run_at) index before enqueueing, so the database always reflects what is in flight. Claiming is single-instance in V0; SKIP LOCKED and reconciliation are V1 work.",
+      },
+      {
+        title: "Closed handler set",
+        body: "Only pre-registered handlers such as SEND_EMAIL run, and every write endpoint is Zod-validated behind AppError middleware. No arbitrary code runs and malformed payloads do not pass the boundary; new job types need a registered handler.",
+      },
+    ],
+    results: [
+      {
+        label: "Tests · historical checkpoint",
+        value: "73 passing",
+        context:
+          "A Vitest suite run via the repo's tests script against a dedicated test database, covering execution success, failure handling, and transaction rollback; type-check and build were green. Recorded checkpoint, not re-verified against the current tree. No load-test or production metrics exist.",
+      },
+    ],
     limitations: [
       "Retries across executions and backoff workflow (V1)",
       "Concurrent-safe claiming and scheduler reconciliation (V1)",
       "Execution leases, crash recovery, multi-instance operation (V1)",
       "Metrics, dashboards, and load tests (V1)",
     ],
+    stack: [
+      { label: "Language & runtime", ids: ["typescript", "nodejs"] },
+      { label: "Backend", ids: ["express"] },
+      { label: "Data & queue", ids: ["postgresql", "redis", "bullmq"] },
+    ],
     next: { slug: "ascend", name: "Ascend" },
   },
   {
     slug: "ascend",
+    index: "02",
     name: "Ascend",
     tagline:
       "Backend-first aptitude practice: topics, sessions, attempts, derived performance.",
+    primaryLanguage: "JavaScript",
+    category: "Backend",
+    domain: "Aptitude practice",
     tech: ["javascript", "nodejs", "express", "postgresql", "prisma"],
     repo: "https://github.com/Anishmaniyar/Ascend",
     live: "https://ascend-aptitude.vercel.app",
@@ -191,19 +241,42 @@ export const CASE_STUDIES: CaseStudy[] = [
         body: "Sheet plus question mappings commit in one Prisma transaction; the mapping table lets one question serve many sheets. Content is never half-written.",
       },
     ],
+    decisions: [
+      {
+        title: "Derived performance, computed on read",
+        body: "Accuracy is calculated by walking Attempt → Question → Subtopic → Topic at read time, so it cannot drift from recorded attempts. The documented trade-off is that aggregation is unoptimized for large volumes.",
+      },
+      {
+        title: "One job per layer",
+        body: "Controllers hold no logic; services own validation and orchestration; repositories are the only Prisma callers. Multi-step writes such as sheet creation therefore have exactly one home.",
+      },
+      {
+        title: "Scope kept to the practice workflow",
+        body: "Caching, rate limiting, Docker, background jobs, and AI features are explicitly out of scope in the project's status table. The API focuses on topics, sessions, attempts, and atomic sheet creation rather than infrastructure breadth.",
+      },
+    ],
     limitations: [
       "No automated test coverage yet",
       "No caching or rate limiting",
       "Aggregation is computed on read, unoptimized for large volumes",
       "Docker, background jobs, and AI features are out of scope",
     ],
+    stack: [
+      { label: "Language & runtime", ids: ["javascript", "nodejs"] },
+      { label: "Backend", ids: ["express"] },
+      { label: "Database & ORM", ids: ["postgresql", "prisma"] },
+    ],
     next: { slug: "cruor", name: "Cruor" },
   },
   {
     slug: "cruor",
+    index: "03",
     name: "Cruor",
     tagline:
       "Blood-donation lifecycle in one relational system: donor → donation → unit → transfer.",
+    primaryLanguage: "TypeScript",
+    category: "Full stack",
+    domain: "Blood donation",
     tech: ["typescript", "react", "nodejs", "express", "postgresql", "prisma"],
     repo: "https://github.com/Anishmaniyar/Cruor",
     live: "https://cruor-drop.vercel.app/",
@@ -258,6 +331,20 @@ export const CASE_STUDIES: CaseStudy[] = [
         body: "Each hospital's response is its own BloodRequestResponse row; ACCEPT is an offer, the requester selects one, allocation is a request state transition. Row-level locking is future hardening.",
       },
     ],
+    decisions: [
+      {
+        title: "Model the conflict in the schema",
+        body: "Two hospitals can accept one request independently, so each response is its own BloodRequestResponse row and allocation is a state transition on the request. A single status field could not represent several hospitals responding; row-level locking remains future work.",
+      },
+      {
+        title: "Units instead of counters",
+        body: "Inventory is derived from BloodUnit rows rather than a stored count, so availability reasons over persisted data and every unit traces back to its donation. Expiry background processing is still on the roadmap.",
+      },
+      {
+        title: "Modular monolith with a Next.js client",
+        body: "The lifecycle ships as a modular monolith with a Next.js client covering donor and hospital interfaces. Caching, workers, notifications, and observability remain on the roadmap rather than being claimed as implemented.",
+      },
+    ],
     challenges:
       "Two hospitals can accept the same request independently, so allocation had to become a state transition on the request instead of a field update. The lesson: model the conflict in the schema first — independent response rows plus request state — before reaching for locks. Reservation at accept-time remains queued as future work.",
     limitations: [
@@ -265,6 +352,12 @@ export const CASE_STUDIES: CaseStudy[] = [
       "Blood-unit expiry background processing",
       "Caching, workers, and notifications",
       "Observability and fuller automated testing",
+    ],
+    stack: [
+      { label: "Language & runtime", ids: ["typescript", "nodejs"] },
+      { label: "Frontend", ids: ["react"] },
+      { label: "Backend", ids: ["express"] },
+      { label: "Database & ORM", ids: ["postgresql", "prisma"] },
     ],
     next: { slug: "zolt", name: "Zolt" },
   },
