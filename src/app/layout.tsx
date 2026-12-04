@@ -3,7 +3,6 @@ import { Google_Sans_Flex } from "next/font/google";
 import CommandPalette from "../components/CommandPalette";
 import SoundProvider from "../components/SoundProvider";
 import {
-  OG_IMAGE,
   SITE_DESCRIPTION,
   SITE_NAME,
   SITE_TITLE,
@@ -36,13 +35,11 @@ export const metadata: Metadata = {
     description: SITE_DESCRIPTION,
     url: "/",
     locale: "en_US",
-    images: [OG_IMAGE],
   },
   twitter: {
     card: "summary_large_image",
     title: SITE_TITLE,
     description: SITE_DESCRIPTION,
-    images: [OG_IMAGE.url],
   },
 };
 

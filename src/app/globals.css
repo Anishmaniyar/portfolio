@@ -2101,3 +2101,270 @@ html[data-theme="light"] .cp-overlay {
     gap: 10px;
   }
 }
+
+/* ------------------------------------------------------------------ */
+/* GitHub contributions heatmap                                        */
+/* ------------------------------------------------------------------ */
+
+:root {
+  --gh-level-0: #161b22;
+  --gh-level-1: #0e4429;
+  --gh-level-2: #006d32;
+  --gh-level-3: #26a641;
+  --gh-level-4: #39d353;
+}
+
+html[data-theme="light"] {
+  --gh-level-0: #ebedf0;
+  --gh-level-1: #9be9a8;
+  --gh-level-2: #40c463;
+  --gh-level-3: #30a14e;
+  --gh-level-4: #216e39;
+}
+
+.gh-section {
+  --gh-cell: 9px;
+  --gh-gap: 2px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.gh-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 16px;
+}
+
+.gh-head h2 {
+  margin: 0;
+}
+
+.gh-username {
+  color: var(--text-tertiary);
+  font-size: 12px;
+  line-height: 18px;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: color 0.2s ease;
+}
+
+.gh-username:hover {
+  color: var(--foreground);
+  text-decoration: none;
+}
+
+.gh-username:focus {
+  outline: none;
+}
+
+.gh-username:focus-visible {
+  outline: 2px solid var(--text-focus);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+.gh-grid-wrap {
+  padding-bottom: 26px;
+}
+
+.gh-calendar {
+  max-width: 100%;
+}
+
+.gh-weeks {
+  display: flex;
+  max-width: 100%;
+  gap: var(--gh-gap);
+}
+
+.gh-week {
+  display: grid;
+  flex: 0 0 auto;
+  grid-template-rows: repeat(7, var(--gh-cell));
+  gap: var(--gh-gap);
+}
+
+.gh-cell {
+  position: relative;
+  display: block;
+  width: var(--gh-cell);
+  height: var(--gh-cell);
+  padding: 0;
+  border: 0;
+  border-radius: 2px;
+  background: var(--gh-level-0);
+}
+
+button.gh-cell {
+  cursor: pointer;
+}
+
+.gh-cell:focus {
+  outline: none;
+}
+
+.gh-cell:focus-visible {
+  outline: 2px solid var(--text-focus);
+  outline-offset: 2px;
+}
+
+.gh-level-0 {
+  background: var(--gh-level-0);
+}
+
+.gh-level-1 {
+  background: var(--gh-level-1);
+}
+
+.gh-level-2 {
+  background: var(--gh-level-2);
+}
+
+.gh-level-3 {
+  background: var(--gh-level-3);
+}
+
+.gh-level-4 {
+  background: var(--gh-level-4);
+}
+
+.gh-cell-empty {
+  background: transparent;
+}
+
+.gh-cell[data-tip]::after {
+  content: attr(data-tip);
+  --gh-tip-x: -50%;
+  --gh-tip-y: 3px;
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  z-index: 20;
+  padding: 4px 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-raised);
+  box-shadow: 0 8px 24px var(--shadow);
+  color: var(--foreground);
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: 500;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(var(--gh-tip-x)) translateY(var(--gh-tip-y));
+  transition:
+    opacity 0.15s ease,
+    transform 0.15s ease;
+}
+
+.gh-cell[data-tip].gh-tip-below::after {
+  bottom: auto;
+  top: calc(100% + 6px);
+  --gh-tip-y: -3px;
+}
+
+.gh-cell[data-tip].gh-tip-start::after {
+  left: 0;
+  --gh-tip-x: 0px;
+}
+
+.gh-cell[data-tip].gh-tip-end::after {
+  left: auto;
+  right: 0;
+  --gh-tip-x: 0px;
+}
+
+.gh-cell[data-tip]:hover::after,
+.gh-cell[data-tip]:focus::after,
+.gh-cell[data-tip][data-tip-active]::after {
+  --gh-tip-y: 0px;
+  opacity: 1;
+}
+
+.gh-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  min-width: 0;
+  margin-top: 6px;
+  font-size: 11px;
+  line-height: 16px;
+  color: var(--text-tertiary);
+  font-variant-numeric: tabular-nums;
+}
+
+.gh-meta > span {
+  min-width: 0;
+}
+
+.gh-meta-sep {
+  color: var(--border-strong);
+}
+
+.gh-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: auto;
+  white-space: nowrap;
+}
+
+.gh-legend .gh-cell {
+  width: var(--gh-cell);
+  height: var(--gh-cell);
+}
+
+.gh-legend .gh-cell::after {
+  display: none;
+}
+
+.gh-fallback {
+  margin: 0;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--text-tertiary);
+}
+
+@media (max-width: 639px) {
+  .gh-section {
+    --gh-cell: 8px;
+    --gh-gap: 3px;
+  }
+
+  .gh-head {
+    flex-wrap: wrap;
+    gap: 2px 12px;
+  }
+
+  .gh-username {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: right;
+  }
+
+  .gh-cell[data-tip]::after {
+    max-width: min(88vw, 240px);
+    white-space: normal;
+    text-align: center;
+  }
+
+  .gh-meta {
+    gap: 2px 8px;
+  }
+
+  .gh-legend {
+    margin-left: 0;
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gh-username,
+  .gh-cell[data-tip]::after {
+    transition: none;
+  }
+}

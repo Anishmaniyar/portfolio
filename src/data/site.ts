@@ -22,11 +22,3 @@ export const SITE_TITLE = SITE_NAME;
  */
 export const SITE_DESCRIPTION =
   "Backend Engineer building durable PostgreSQL-backed systems: Zolt (postgres-backed job scheduling), Ascend (aptitude practice API), and Cruor (blood-donation lifecycle).";
-
-/** Shared Open Graph / Twitter preview image (1200×630, in /public). */
-export const OG_IMAGE = {
-  url: "/og.png",
-  width: 1200,
-  height: 630,
-  alt: SITE_TITLE,
-} as const;

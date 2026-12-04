@@ -1,5 +1,6 @@
 import AvatarStack from "../components/AvatarStack";
 import ConnectRow from "../components/ConnectRow";
+import ContributionsSection from "../components/ContributionsSection";
 import QuoteSection from "../components/QuoteSection";
 import SearchButton from "../components/SearchButton";
 import SkillsSection from "../components/SkillsSection";
@@ -63,10 +64,12 @@ function MailIcon() {
 }
 
 export default function Home() {
+  const githubUsername = process.env.GITHUB_USERNAME ?? null;
+
   return (
     <div className="relative isolate flex min-h-screen flex-col items-center bg-background">
       <Sky />
-      <main className="page relative z-10 flex w-full flex-1 flex-col px-6">
+      <main className="page relative z-10 flex w-full flex-1 flex-col px-6 mt-15">
         <div className="pb-16">
           <header id="top" className="flex flex-wrap items-center gap-4">
             <AvatarStack />
@@ -130,6 +133,8 @@ export default function Home() {
           <SkillsSection />
 
           <WritingSection />
+
+          <ContributionsSection username={githubUsername} />
 
           <QuoteSection />
         </div>

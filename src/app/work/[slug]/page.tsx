@@ -6,7 +6,7 @@ import {
 } from "../../../data/case-studies";
 import CaseStudyPage from "../../../components/case-study/CaseStudy";
 import SiteFooter from "../../../components/SiteFooter";
-import { OG_IMAGE, SITE_NAME } from "../../../data/site";
+import { SITE_NAME } from "../../../data/site";
 
 /*
  * The page content is fully static per slug (see generateStaticParams),
@@ -41,13 +41,20 @@ export async function generateMetadata({
       title,
       description: study.tagline,
       url: `/work/${slug}`,
-      images: [OG_IMAGE],
+      images: [
+        {
+          url: "/opengraph-image",
+          width: 1200,
+          height: 630,
+          alt: "Anish — Backend Engineer",
+        },
+      ],
     },
     twitter: {
       card: "summary_large_image",
       title,
       description: study.tagline,
-      images: [OG_IMAGE.url],
+      images: ["/twitter-image"],
     },
   };
 }
