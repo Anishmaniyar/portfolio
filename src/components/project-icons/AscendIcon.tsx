@@ -12,7 +12,7 @@ import Image from "next/image";
 export default function AscendIcon() {
   return (
     <Image
-      src="/images/ascend-mark.png"
+      src="/images/ascend-mark-v2.png"
       alt=""
       width={28}
       height={28}

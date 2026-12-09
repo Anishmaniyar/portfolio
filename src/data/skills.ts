@@ -152,5 +152,8 @@ export const TECH_BRANDS: Record<TechId, string> = {
   bullmq: "#5CE1E6",
   prisma: "#FFFFFF",
   react: "#61DAFB",
+  nextjs: "#FFFFFF",
   docker: "#2496ED",
+  zod: "#408AFF",
+  vitest: "#6E9F18",
 };

@@ -35,7 +35,28 @@ export type CloudLayer = {
     width: number;
     height: number;
 };
-export type SkyTheme = "light" | "dark" | "sunset";
+export type SkyAppearance = "light" | "dark";
+export type SkyThemeName = "ocean" | "sunset" | "autumn";
+export type SkyVariant = `${SkyThemeName}-${SkyAppearance}`;
+export type SkyStop = Readonly<{
+    at: number;
+    colour: string;
+}>;
+export type Stars = Readonly<{
+    stars: number;
+    star: Rgb;
+    glow: Rgb;
+    sparkle: boolean;
+    tints: readonly Rgb[];
+}>;
+export declare const SKY_THEME_NAMES: readonly SkyThemeName[];
+export declare const SKY_APPEARANCES: readonly SkyAppearance[];
+export declare const isSkyTheme: (value: unknown) => value is SkyThemeName;
+export declare const isSkyAppearance: (value: unknown) => value is SkyAppearance;
+export declare const isSkyVariant: (value: unknown) => value is SkyVariant;
+export declare const resolveSkyVariant: (appearance?: SkyAppearance, theme?: SkyThemeName) => SkyVariant;
+export declare const NO_STARS: Stars;
+export declare const NIGHT: Stars;
 type ThemeStyle = {
     inside: readonly number[];
     tile: readonly Rgb[];
@@ -48,13 +69,24 @@ type ThemeStyle = {
     smallestCloud: number;
     clouds: boolean;
     farClouds: boolean;
+    glow: Rgb;
+    windTint: Readonly<{
+        glyph: number;
+        tile: number;
+    }>;
+    night: Stars;
+    image?: "light" | "dark";
+    stops?: readonly SkyStop[];
+    stillOpacity: number;
 };
-export declare const THEMES: Record<SkyTheme, ThemeStyle>;
-export declare const SUNSET_STOPS: readonly Readonly<{
-    at: number;
-    colour: string;
-}>[];
+export declare const THEMES: Record<SkyVariant, ThemeStyle>;
+export declare const SUNSET_STOPS: readonly SkyStop[];
+export declare const SUNSET_DARK_STOPS: readonly SkyStop[];
+export declare const AUTUMN_STOPS: readonly SkyStop[];
+export declare const AUTUMN_DARK_STOPS: readonly SkyStop[];
+export declare const gradientColours: (columns: number, rows: number, cellHeight: number, text: string, stops: readonly SkyStop[]) => Uint8ClampedArray;
 export declare const sunsetColours: (columns: number, rows: number, cellHeight: number, text: string) => Uint8ClampedArray;
+export declare const gradientOf: (stops: readonly SkyStop[]) => string;
 export declare const sunsetGradient: () => string;
 export declare const bigClouds: (layer: CloudLayer, smallest: number) => CloudLayer;
 export declare const WIND: {
@@ -70,7 +102,7 @@ export type StillSky = {
     cellWidth: number;
     cellHeight: number;
     text: string;
-    rgb: Record<SkyTheme, ArrayLike<number>>;
+    rgb: Record<SkyVariant, ArrayLike<number>>;
 };
 export type Look = {
     readonly glyph: Float64Array;
@@ -81,7 +113,7 @@ export type Look = {
 export declare const createLook: () => Look;
 export type CellAt = (left: number, top: number, width: number, height: number, look: Look, index: number, shown: number, pushX: number, pushY: number) => number;
 export type SkyCells = Readonly<{
-    at: (seconds: number, theme: SkyTheme) => CellAt;
+    at: (seconds: number, variant: SkyVariant) => CellAt;
     indexAt: (x: number, y: number) => number;
 }>;
 export declare const OPEN_SKY = -3;

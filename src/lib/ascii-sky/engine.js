@@ -1,5 +1,5 @@
 import { blow, calm, createAir, fitAir, puff, stepAir } from "./air.js";
-import { ALPHA, GLYPHS, measureGlyph, normaliseShapes, RGBA, range, } from "./cells.js";
+import { ALPHA, GLYPHS, measureGlyph, normaliseShapes, RGBA, range, THEMES, } from "./cells.js";
 import { createFrame, EVERY_ROW, isStarAt, layoutGrid, shadeFrame, stepSparkles, TURNS, } from "./shade.js";
 export const FULL_RATE = 60;
 export const HALF_RATE = 30;
@@ -192,21 +192,14 @@ const composite = (layers, grid, images) => {
     main.ctx.globalCompositeOperation = "source-over";
     main.ctx.drawImage(ink.canvas, 0, 0);
 };
-export const startSky = (canvas, cells, skyWidth, cell, { theme: chosen, faintFrom, ignore, night }) => {
+export const startSky = (canvas, cells, skyWidth, cell, { variant: chosen, faintFrom, ignore, night }) => {
     const layers = createLayers(canvas);
     const reduced = globalThis.matchMedia("(prefers-reduced-motion: reduce)");
-    const darkScheme = globalThis.matchMedia("(prefers-color-scheme: dark)");
     const listening = new AbortController();
     const { signal } = listening;
-    const themeOf = (choice) => {
-        if (choice !== "auto") {
-            return choice;
-        }
-        return darkScheme.matches ? "dark" : "light";
-    };
+    const nightOf = (variant) => night ?? THEMES[variant]?.night ?? THEMES["ocean-dark"].night;
     const sky = {
-        choice: chosen,
-        theme: themeOf(chosen),
+        variant: THEMES[chosen] ? chosen : "ocean-dark",
         view: undefined,
         air: createAir(0, 0, 1, 1),
         clock: { time: 0, last: 0, owed: 0, drawnAt: Number.NEGATIVE_INFINITY },
@@ -230,7 +223,7 @@ export const startSky = (canvas, cells, skyWidth, cell, { theme: chosen, faintFr
         }
         const { grid, atlas, frame, images } = view;
         const turn = half === EVERY_ROW ? 0 : sky.drawn % every;
-        const changed = shadeFrame(grid, cells, sky.air, frame, sky.clock.time, sky.theme, half, every, turn);
+        const changed = shadeFrame(grid, cells, sky.air, frame, sky.clock.time, sky.variant, half, every, turn);
         stamp(layers, atlas, grid, frame, changed);
         composite(layers, grid, images);
         if (canvas.dataset.ready === undefined) {
@@ -260,7 +253,7 @@ export const startSky = (canvas, cells, skyWidth, cell, { theme: chosen, faintFr
             grid,
             atlas,
             images,
-            frame: createFrame(grid, images.colours.data, images.tiles.data, night),
+            frame: createFrame(grid, images.colours.data, images.tiles.data, nightOf(sky.variant)),
         };
         sky.air = fitAir(sky.air, grid.columns, grid.rows, grid.cellWidth, grid.cellHeight);
         sky.drawn = 0;
@@ -281,7 +274,7 @@ export const startSky = (canvas, cells, skyWidth, cell, { theme: chosen, faintFr
         range(steps).forEach(() => {
             stepAir(sky.air, STEP);
         });
-        const sparkles = sky.theme === "dark" ? sky.view?.frame.sparkles : undefined;
+        const sparkles = sky.view?.frame.sparkles;
         if (sky.view && sparkles) {
             stepSparkles(sparkles, dt, sky.view.grid.faintRow, isStar, Math.random);
         }
@@ -337,12 +330,15 @@ export const startSky = (canvas, cells, skyWidth, cell, { theme: chosen, faintFr
         }
     };
     const onLeave = () => calm(sky.air);
-    const onTheme = () => {
-        const next = themeOf(sky.choice);
-        if (signal.aborted || next === sky.theme) {
+    const setVariant = (next) => {
+        if (signal.aborted || !THEMES[next] || next === sky.variant) {
             return;
         }
-        sky.theme = next;
+        sky.variant = next;
+        if (sky.view) {
+            const { grid, images } = sky.view;
+            sky.view.frame = createFrame(grid, images.colours.data, images.tiles.data, nightOf(next));
+        }
         draw(EVERY_ROW, TURNS);
     };
     const sized = new ResizeObserver(resize);
@@ -352,7 +348,6 @@ export const startSky = (canvas, cells, skyWidth, cell, { theme: chosen, faintFr
     });
     sized.observe(canvas);
     seen.observe(canvas);
-    darkScheme.addEventListener("change", onTheme, { signal });
     reduced.addEventListener("change", schedule, { signal });
     document.addEventListener("visibilitychange", schedule, { signal });
     globalThis.addEventListener("pointermove", onPointerMove, { passive: true, signal });
@@ -362,10 +357,7 @@ export const startSky = (canvas, cells, skyWidth, cell, { theme: chosen, faintFr
     resize();
     schedule();
     return {
-        setTheme: (next) => {
-            sky.choice = next;
-            onTheme();
-        },
+        setTheme: setVariant,
         stop: () => {
             listening.abort();
             cancelAnimationFrame(sky.raf);

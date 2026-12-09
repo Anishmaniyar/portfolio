@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import PacmanOverlay from "@/components/PacmanOverlay";
+import { usePacmanGame } from "@/hooks/usePacmanGame";
 import { cn } from "@/lib/utils";
 import type {
   ContributionDay,
@@ -36,7 +38,7 @@ const ERROR_CODES: ContributionsErrorCode[] = [
 ];
 
 const COMPACT_QUERY = "(max-width: 639px)";
-const COMPACT_WEEKS = 26;
+const COMPACT_WEEKS = 24;
 
 let cachedResult: FetchResult | null = null;
 let inflight: Promise<FetchResult> | null = null;
@@ -153,64 +155,88 @@ function Heatmap({ data }: { data: ContributionsData }) {
   const [activeKey, setActiveKey] = useState<string | null>(null);
   const allWeeks = paddedWeeks(data.weeks);
   const weeks = compact ? allWeeks.slice(-COMPACT_WEEKS) : allWeeks;
+  const {
+    playfieldRef,
+    pacmanRef,
+    spriteRef,
+    paused,
+    startManualGame,
+    togglePause,
+  } = usePacmanGame(weeks.length);
 
   return (
     <>
       <div className="gh-grid-wrap">
-        <div className="gh-calendar">
-          <div className="gh-weeks">
-            {weeks.map((week, weekIndex) => (
-              <div key={weekIndex} className="gh-week">
-                {week.map((day, dayIndex) => {
-                  const key = `${weekIndex}-${dayIndex}`;
-                  return day ? (
-                    <button
-                      key={key}
-                      type="button"
-                      className={cn(
-                        "gh-cell",
-                        `gh-level-${day.intensity as ContributionIntensity}`,
-                        tooltipClasses(weekIndex, dayIndex, weeks.length),
-                      )}
-                      data-tip={formatTooltip(day)}
-                      data-tip-active={activeKey === key ? "" : undefined}
-                      aria-label={formatTooltip(day)}
-                      onClick={() =>
-                        setActiveKey((current) =>
-                          current === key ? null : key,
-                        )
-                      }
-                      onBlur={() => setActiveKey(null)}
-                    />
-                  ) : (
-                    <span
-                      key={key}
-                      className="gh-cell gh-cell-empty"
-                      aria-hidden="true"
-                    />
-                  );
-                })}
-              </div>
-            ))}
+        <div
+          ref={playfieldRef}
+          className="gh-playfield"
+          role="group"
+          tabIndex={-1}
+          aria-label="GitHub contribution heatmap with Pac-Man"
+        >
+          <div className="gh-calendar">
+            <div className="gh-weeks">
+              {weeks.map((week, weekIndex) => (
+                <div key={weekIndex} className="gh-week">
+                  {week.map((day, dayIndex) => {
+                    const key = `${weekIndex}-${dayIndex}`;
+                    return day ? (
+                      <button
+                        key={key}
+                        type="button"
+                        className={cn(
+                          "gh-cell",
+                          `gh-level-${day.intensity as ContributionIntensity}`,
+                          tooltipClasses(weekIndex, dayIndex, weeks.length),
+                        )}
+                        data-tip={formatTooltip(day)}
+                        data-tip-active={activeKey === key ? "" : undefined}
+                        aria-label={formatTooltip(day)}
+                        onClick={() =>
+                          setActiveKey((current) =>
+                            current === key ? null : key,
+                          )
+                        }
+                        onBlur={() => setActiveKey(null)}
+                      />
+                    ) : (
+                      <span
+                        key={key}
+                        className="gh-cell gh-cell-empty"
+                        aria-hidden="true"
+                      />
+                    );
+                  })}
+                </div>
+              ))}
+            </div>
           </div>
+          <PacmanOverlay pacmanRef={pacmanRef} spriteRef={spriteRef} />
         </div>
       </div>
 
+      <div className="gh-controls">
+        <button
+          type="button"
+          className="gh-control"
+          onClick={togglePause}
+          aria-label={paused ? "Resume Pac-Man" : "Pause Pac-Man"}
+        >
+          {paused ? "Resume" : "Pause"}
+        </button>
+        <button type="button" className="gh-control" onClick={startManualGame}>
+          New Game
+        </button>
+      </div>
+
       <div className="gh-meta">
-        <span>
+        <span className="gh-meta-count">
           {data.totalContributions.toLocaleString("en-US")} contributions in the last year
         </span>
         <span className="gh-meta-sep" aria-hidden="true">
           ·
         </span>
         <span>Updated {formatUpdated(data.lastUpdated)}</span>
-        <div className="gh-legend" aria-hidden="true">
-          <span>Less</span>
-          {([0, 1, 2, 3, 4] as ContributionIntensity[]).map((level) => (
-            <span key={level} className={cn("gh-cell", `gh-level-${level}`)} />
-          ))}
-          <span>More</span>
-        </div>
       </div>
     </>
   );

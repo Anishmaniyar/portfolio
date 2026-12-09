@@ -160,12 +160,18 @@ p:last-child {
 }
 
 .about-text p {
-  font-size: 13px;
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-weight: 460;
   line-height: 20px;
-  letter-spacing: 0;
+  letter-spacing: -0.09px;
   color: var(--text-primary);
   margin: 0 0 12px;
   text-wrap: pretty;
+}
+
+html[data-theme="light"] .about-text p {
+  color: #111;
 }
 
 .about-text p:last-child {
@@ -288,6 +294,27 @@ video {
   margin-bottom: 4px;
 }
 
+.work-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 16px;
+}
+
+.work-head h2 {
+  margin: 0;
+}
+
+.work-head .see-more {
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 20px;
+  color: var(--text-label);
+  text-decoration: none;
+}
+
 .work-list {
   list-style: none;
   margin: 0;
@@ -387,6 +414,9 @@ video {
   .work-desc {
     max-width: 100%;
     text-align: left;
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
   }
 }
 
@@ -1224,23 +1254,31 @@ button.pfp-slot {
   background: var(--surface-raised);
 }
 
-/* About inline icon links (blog / email): hover highlight only, no card.
-   Same 18px icons, baseline alignment and enlarged tap target as the
-   social links; padding + negative vertical margin keeps the line rhythm. */
+/* About inline icon links: icons share the text baseline and keep their
+   own colour at rest and on hover (black in light mode, light in dark). */
 .about-link {
-  display: inline-flex;
-  align-items: center;
-  vertical-align: -4px;
-  padding: 4px;
-  margin: -4px -2px;
-  color: var(--icon-secondary);
-  text-decoration: none;
-  transition: color 0.2s ease;
+  color: var(--text-label);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+  text-decoration-color: var(--border-strong);
+  transition:
+    color 0.2s ease,
+    text-decoration-color 0.2s ease;
+}
+
+.about-link svg {
+  display: inline-block;
+  width: 13px;
+  height: 13px;
+  margin-left: 4px;
+  vertical-align: -2px;
+  color: var(--text-primary);
 }
 
 .about-link:hover {
-  color: var(--brand, var(--foreground));
-  text-decoration: none;
+  color: var(--text-label);
+  text-decoration-color: var(--text-secondary);
 }
 
 .about-link:focus {
@@ -1655,7 +1693,7 @@ button.pfp-slot {
   justify-content: center;
   width: 32px;
   height: 32px;
-  margin-left: auto;
+  margin-left: 0;
   padding: 0;
   border: 0;
   border-radius: 8px;
@@ -1681,6 +1719,113 @@ button.pfp-slot {
 @media (prefers-reduced-motion: reduce) {
   .theme-toggle {
     transition: none;
+  }
+}
+
+.header-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+}
+
+.sky-theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.sky-theme-button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--icon-tertiary);
+  cursor: pointer;
+  transition:
+    color 0.2s ease,
+    background 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.sky-theme-button:hover {
+  color: var(--text-primary);
+  background: var(--hover-wash);
+}
+
+.sky-theme-button[data-active] {
+  color: var(--text-primary);
+  border-color: var(--border);
+  background: var(--hover-wash);
+}
+
+.sky-theme-button[data-active]::before {
+  content: "";
+  position: absolute;
+  bottom: 3px;
+  left: 50%;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: currentColor;
+  transform: translateX(-50%);
+}
+
+.sky-theme-button::after {
+  content: attr(data-tip);
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  z-index: 20;
+  padding: 4px 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-raised);
+  color: var(--foreground);
+  font-size: 12px;
+  line-height: 18px;
+  font-weight: 500;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(-50%) translateY(4px);
+  transition:
+    opacity 0.2s ease,
+    transform 0.2s ease;
+}
+
+.sky-theme-button:hover::after,
+.sky-theme-button:focus-visible::after {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+.sky-theme-button:focus {
+  outline: none;
+}
+
+.sky-theme-button:focus-visible {
+  outline: 2px solid var(--text-focus);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sky-theme-button,
+  .sky-theme-button::after {
+    transition: none;
+  }
+}
+
+@media (max-width: 400px) {
+  .sky-theme-button {
+    width: 26px;
+    height: 26px;
   }
 }
 
@@ -1763,12 +1908,15 @@ html[data-theme="light"] .connect-text a svg {
 }
 
 /* ------------------------------------------------------------------ */
-/* ASCII sky header band                                               */
+/* ASCII sky background                                                */
 /* ------------------------------------------------------------------ */
 
 :root {
+  /* Approximate start of the profile block; also anchors the sky tail. */
   --sky-hero: 240px;
   --sky-faint: 280px;
+  /* Extra sky below the hero so it continues behind the profile/content. */
+  --sky-reach: 78vh;
 }
 
 @media (min-width: 768px) {
@@ -1778,37 +1926,45 @@ html[data-theme="light"] .connect-text a svg {
   }
 }
 
-/* Background layer: a top-of-page sky band only, pinned behind content.
-   The full native canvas is clipped/faded before the page body. */
+/* Background layer: one continuous ASCII sky that starts at the very top,
+   runs behind the profile section and eases out into the page background.
+   `--sky-reach` keeps the tail viewport-relative instead of a fixed height. */
 .sky {
   position: absolute;
   top: 0;
   left: 0;
   right: 0;
-  height: 692.25px;
+  height: calc(var(--sky-hero) + var(--sky-reach));
   z-index: -1;
   overflow: hidden;
   pointer-events: none;
 }
 
+/* The fade lives on the background layer only, so foreground content is
+   never masked. Stops are percentages of the band, producing an even,
+   boundary-free dissolve on every viewport size. */
 .sky-frame {
   position: absolute;
   inset: 0;
   -webkit-mask-image: linear-gradient(
     to bottom,
-    #000 0,
-    #000 calc(var(--sky-hero) - 60px),
-    rgb(0 0 0 / 0.13) var(--sky-faint),
-    rgb(0 0 0 / 0.065) calc(var(--sky-hero) + 300px),
-    transparent
+    #000 0%,
+    #000 22%,
+    rgb(0 0 0 / 0.8) 34%,
+    rgb(0 0 0 / 0.55) 48%,
+    rgb(0 0 0 / 0.3) 64%,
+    rgb(0 0 0 / 0.12) 80%,
+    transparent 100%
   );
   mask-image: linear-gradient(
     to bottom,
-    #000 0,
-    #000 calc(var(--sky-hero) - 60px),
-    rgb(0 0 0 / 0.13) var(--sky-faint),
-    rgb(0 0 0 / 0.065) calc(var(--sky-hero) + 300px),
-    transparent
+    #000 0%,
+    #000 22%,
+    rgb(0 0 0 / 0.8) 34%,
+    rgb(0 0 0 / 0.55) 48%,
+    rgb(0 0 0 / 0.3) 64%,
+    rgb(0 0 0 / 0.12) 80%,
+    transparent 100%
   );
 }
 
@@ -2123,8 +2279,8 @@ html[data-theme="light"] {
 }
 
 .gh-section {
-  --gh-cell: 9px;
-  --gh-gap: 2px;
+  --gh-cell: 11px;
+  --gh-gap: 1px;
   min-width: 0;
   max-width: 100%;
 }
@@ -2167,6 +2323,122 @@ html[data-theme="light"] {
 
 .gh-grid-wrap {
   padding-bottom: 26px;
+}
+
+.gh-playfield {
+  position: relative;
+  max-width: 100%;
+}
+
+.gh-playfield:focus {
+  outline: none;
+}
+
+.gh-playfield:focus-visible {
+  outline: 2px solid var(--text-focus);
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+
+.pm-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 5;
+  width: 18px;
+  height: 18px;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate3d(0, 0, 0);
+  transition: opacity 0.2s ease;
+  will-change: transform;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.35));
+}
+
+.pm-overlay[data-active="true"] {
+  opacity: 1;
+}
+
+.pm-sprite {
+  width: 100%;
+  height: 100%;
+  transform: rotate(0deg);
+  transition: transform 0.12s ease;
+}
+
+.pm-sprite[data-facing="down"] {
+  transform: rotate(90deg);
+}
+
+.pm-sprite[data-facing="left"] {
+  transform: rotate(180deg);
+}
+
+.pm-sprite[data-facing="up"] {
+  transform: rotate(270deg);
+}
+
+.pm-body {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.pm-jaw {
+  fill: #ffd23f;
+  transform-origin: 12px 12px;
+}
+
+.pm-jaw-top {
+  transform: rotate(-8deg);
+}
+
+.pm-jaw-bottom {
+  transform: rotate(8deg);
+}
+
+.pm-eye {
+  fill: rgba(0, 0, 0, 0.55);
+}
+
+.pm-overlay[data-moving="true"] .pm-jaw-top {
+  animation: pm-chew-top 0.17s ease-in-out infinite alternate;
+}
+
+.pm-overlay[data-moving="true"] .pm-jaw-bottom {
+  animation: pm-chew-bottom 0.17s ease-in-out infinite alternate;
+}
+
+.pm-overlay[data-active="true"][data-moving="false"] .pm-body {
+  animation: pm-idle 2.2s ease-in-out infinite;
+}
+
+@keyframes pm-chew-top {
+  from {
+    transform: rotate(-8deg);
+  }
+  to {
+    transform: rotate(-34deg);
+  }
+}
+
+@keyframes pm-chew-bottom {
+  from {
+    transform: rotate(8deg);
+  }
+  to {
+    transform: rotate(34deg);
+  }
+}
+
+@keyframes pm-idle {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.07);
+  }
 }
 
 .gh-calendar {
@@ -2284,6 +2556,45 @@ button.gh-cell {
   opacity: 1;
 }
 
+.gh-controls {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.gh-control {
+  appearance: none;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 3px 9px;
+  background: transparent;
+  color: var(--text-tertiary);
+  font-family: inherit;
+  font-size: 11px;
+  line-height: 17px;
+  cursor: pointer;
+  transition:
+    color 0.2s ease,
+    border-color 0.2s ease,
+    background 0.2s ease;
+}
+
+.gh-control:hover {
+  color: var(--text-primary);
+  border-color: var(--border-strong);
+  background: var(--hover-wash);
+}
+
+.gh-control:focus {
+  outline: none;
+}
+
+.gh-control:focus-visible {
+  outline: 2px solid var(--text-focus);
+  outline-offset: 2px;
+}
+
 .gh-meta {
   display: flex;
   flex-wrap: wrap;
@@ -2301,25 +2612,13 @@ button.gh-cell {
   min-width: 0;
 }
 
+.gh-meta-count {
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
 .gh-meta-sep {
   color: var(--border-strong);
-}
-
-.gh-legend {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  margin-left: auto;
-  white-space: nowrap;
-}
-
-.gh-legend .gh-cell {
-  width: var(--gh-cell);
-  height: var(--gh-cell);
-}
-
-.gh-legend .gh-cell::after {
-  display: none;
 }
 
 .gh-fallback {
@@ -2331,8 +2630,8 @@ button.gh-cell {
 
 @media (max-width: 639px) {
   .gh-section {
-    --gh-cell: 8px;
-    --gh-gap: 3px;
+    --gh-cell: 10px;
+    --gh-gap: 2px;
   }
 
   .gh-head {
@@ -2355,16 +2654,527 @@ button.gh-cell {
   .gh-meta {
     gap: 2px 8px;
   }
+}
 
-  .gh-legend {
-    margin-left: 0;
-    width: 100%;
+@media (max-width: 359px) {
+  .gh-section {
+    --gh-cell: 9px;
+    --gh-gap: 2px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .gh-username,
   .gh-cell[data-tip]::after {
+    transition: none;
+  }
+
+  .pm-overlay,
+  .pm-sprite,
+  .pm-body,
+  .pm-jaw,
+  .gh-control {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Case study layout v2                                                */
+/* ------------------------------------------------------------------ */
+
+.cs-hero {
+  margin-bottom: 0;
+}
+
+.cs-index {
+  margin-bottom: 16px;
+}
+
+.cs-title-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.cs-title-row h1 {
+  margin: 0;
+}
+
+.cs-logo {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+}
+
+.cs-logo img {
+  display: block;
+  width: 26px;
+  height: 26px;
+  filter: var(--icon-filter);
+}
+
+.cs-summary {
+  max-width: 62ch;
+  margin: 14px 0 0;
+  font-size: 15px;
+  line-height: 25px;
+  color: var(--muted);
+  text-wrap: pretty;
+}
+
+.cs-hero + section {
+  margin-top: 56px;
+}
+
+.cs > section + section {
+  margin-top: 56px;
+}
+
+.cs-body {
+  margin: 0 0 14px;
+}
+
+.cs-body:last-child {
+  margin-bottom: 0;
+}
+
+.cs-snapshot {
+  display: grid;
+  gap: 16px 24px;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cs-snapshot-item {
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.cs-snapshot-label {
+  margin: 0;
+  font-size: 10px;
+  line-height: 15px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-label);
+}
+
+.cs-snapshot-value {
+  margin: 4px 0 6px;
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 500;
+  color: var(--foreground);
+}
+
+.cs-snapshot-note {
+  margin: 0;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--text-tertiary);
+}
+
+.cs-components {
+  margin: 20px 0 0;
+  padding: 0;
+}
+
+.cs-component {
+  display: grid;
+  grid-template-columns: 180px minmax(0, 1fr);
+  gap: 16px;
+  padding: 10px 0;
+  border-top: 1px solid var(--border);
+}
+
+.cs-component dt {
+  font-size: 13px;
+  line-height: 20px;
+  font-weight: 500;
+  color: var(--foreground);
+}
+
+.cs-component dd {
+  margin: 0;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--muted);
+}
+
+.cs-stages {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cs-stage {
+  padding: 18px 0;
+  border-top: 1px solid var(--border);
+}
+
+.cs-stage:last-child {
+  padding-bottom: 0;
+}
+
+.cs-stage-head {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.cs-stage-num {
+  flex-shrink: 0;
+  font-size: 11px;
+  line-height: 20px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  color: var(--text-label);
+}
+
+.cs-stage-head h3 {
+  margin: 0;
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 500;
+  color: var(--foreground);
+}
+
+.cs-stage-fields {
+  display: grid;
+  gap: 12px 24px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 0;
+}
+
+.cs-stage-fields div {
+  min-width: 0;
+}
+
+.cs-stage-fields dt,
+.cs-field-list dt {
+  margin-bottom: 3px;
+  font-size: 10px;
+  line-height: 15px;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-label);
+}
+
+.cs-stage-fields dd,
+.cs-field-list dd {
+  margin: 0;
+  font-size: 13px;
+  line-height: 21px;
+  color: var(--muted);
+}
+
+.cs-highlights,
+.cs-decisions {
+  display: grid;
+  gap: 0;
+  margin-top: 8px;
+}
+
+.cs-highlight,
+.cs-decision {
+  margin: 0;
+  padding: 18px 0;
+  border-top: 1px solid var(--border);
+}
+
+.cs-highlight:last-child,
+.cs-decision:last-child {
+  padding-bottom: 0;
+}
+
+.cs-highlight h3,
+.cs-decision h3 {
+  margin: 0 0 10px;
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 500;
+  color: var(--foreground);
+}
+
+.cs-field-list {
+  display: grid;
+  gap: 12px 24px;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  margin: 0;
+}
+
+.cs-decisions .cs-field-list {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.cs-field-list div {
+  min-width: 0;
+}
+
+.cs-tech {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cs-tech-item {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--surface-subtle);
+  color: var(--icon-secondary);
+  cursor: default;
+  transition:
+    color 0.18s ease,
+    border-color 0.18s ease,
+    background 0.18s ease;
+}
+
+.cs-tech-item svg {
+  transition: color 0.18s ease;
+}
+
+.cs-tech-item:hover,
+.cs-tech-item:focus-visible {
+  color: var(--brand);
+  border-color: var(--border-strong);
+  background: var(--surface-raised);
+}
+
+.cs-tech-item:focus {
+  outline: none;
+}
+
+.cs-tech-item:focus-visible {
+  outline: 2px solid var(--text-focus);
+  outline-offset: 2px;
+}
+
+.cs-tech-item::after {
+  content: attr(data-tip);
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  z-index: 20;
+  padding: 4px 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-raised);
+  color: var(--foreground);
+  font-size: 12px;
+  line-height: 18px;
+  font-weight: 500;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(-50%) translateY(4px);
+  transition:
+    opacity 0.18s ease,
+    transform 0.18s ease;
+}
+
+.cs-tech-item:hover::after,
+.cs-tech-item:focus-visible::after {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+.cs-tech-item:first-child::after {
+  left: 0;
+  transform: translateY(4px);
+}
+
+.cs-tech-item:first-child:hover::after,
+.cs-tech-item:first-child:focus-visible::after {
+  transform: translateY(0);
+}
+
+.cs-tech-item:last-child::after {
+  left: auto;
+  right: 0;
+  transform: translateY(4px);
+}
+
+.cs-tech-item:last-child:hover::after,
+.cs-tech-item:last-child:focus-visible::after {
+  transform: translateY(0);
+}
+
+/* White official marks disappear on the light paper surface. */
+html[data-theme="light"] .cs-tech-item:hover,
+html[data-theme="light"] .cs-tech-item:focus-visible {
+  color: var(--text-active);
+}
+
+.cs-footer {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-top: 56px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border);
+}
+
+.cs-pager {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: 16px;
+  align-items: center;
+  flex: 1;
+  min-width: 0;
+}
+
+.cs-pager-link {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  text-decoration: none;
+}
+
+.cs-pager-prev {
+  align-items: flex-start;
+  text-align: left;
+}
+
+.cs-pager-next {
+  align-items: flex-end;
+  text-align: right;
+}
+
+.cs-pager-dir {
+  font-size: 11px;
+  line-height: 16px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-label);
+}
+
+.cs-pager-name {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  color: var(--foreground);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cs-pager-all {
+  justify-self: center;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--text-tertiary);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.cs-footer .cs-pager-all {
+  color: var(--text-tertiary);
+}
+
+.cs-pager-link:hover .cs-pager-name,
+.cs-footer .cs-pager-all:hover {
+  color: var(--text-link-hover);
+}
+
+.cs-pager-link:focus-visible,
+.cs-pager-all:focus-visible {
+  border-radius: 4px;
+  outline: 2px solid var(--text-focus);
+  outline-offset: 3px;
+}
+
+.cs-top {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--surface-subtle);
+  color: var(--icon-secondary);
+  cursor: pointer;
+  transition:
+    color 0.18s ease,
+    border-color 0.18s ease,
+    background 0.18s ease;
+}
+
+.cs-top:hover,
+.cs-top:focus-visible {
+  color: var(--foreground);
+  border-color: var(--border-strong);
+  background: var(--surface-raised);
+}
+
+.cs-top:focus-visible {
+  outline: 2px solid var(--text-focus);
+  outline-offset: 2px;
+}
+
+@media (max-width: 640px) {
+  .cs-hero + section,
+  .cs > section + section {
+    margin-top: 44px;
+  }
+
+  .cs-stage-fields {
+    grid-template-columns: 1fr;
+  }
+
+  .cs-decisions .cs-field-list {
+    grid-template-columns: 1fr;
+  }
+
+  .cs-component {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+
+  .cs-footer {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .cs-pager {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .cs-pager-all {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    justify-self: start;
+  }
+
+  .cs-top {
+    align-self: flex-end;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cs-tech-item,
+  .cs-tech-item::after,
+  .cs-top {
     transition: none;
   }
 }

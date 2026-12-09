@@ -54,7 +54,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <script
           dangerouslySetInnerHTML={{
             __html:
-              'try{var t=localStorage.getItem("theme");var m=t==="light"||t==="dark"?t:"dark";document.documentElement.dataset.theme=m;document.documentElement.style.colorScheme=m;}catch(e){}',
+              'try{var t=localStorage.getItem("theme");var m=t==="light"||t==="dark"?t:"dark";var s=localStorage.getItem("sky-theme");var k=s==="ocean"||s==="sunset"||s==="autumn"?s:(m==="light"?"sunset":"ocean");document.documentElement.dataset.theme=m;document.documentElement.style.colorScheme=m;document.documentElement.dataset.sky=k;}catch(e){document.documentElement.dataset.theme="dark";document.documentElement.style.colorScheme="dark";document.documentElement.dataset.sky="ocean";}',
           }}
         />
         <SoundProvider />

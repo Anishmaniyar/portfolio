@@ -23,11 +23,16 @@ export interface SocialProfile {
   brand: string;
 }
 
+export const GITHUB_HREF = "https://github.com/Anishmaniyar";
+export const X_HREF = "https://x.com/Anishdotcom";
+export const LINKEDIN_HREF = "https://www.linkedin.com/in/anish-maniyar/";
+export const LEETCODE_HREF = "https://leetcode.com/u/isagi_yoichi11026/";
+
 export const SOCIAL_PROFILES: SocialProfile[] = [
   {
     id: "github",
     label: "GitHub",
-    href: "https://github.com/Anishmaniyar",
+    href: GITHUB_HREF,
     handle: "Anishmaniyar",
     description: "Projects, experiments, and code.",
     brand: "#FFFFFF",
@@ -35,7 +40,7 @@ export const SOCIAL_PROFILES: SocialProfile[] = [
   {
     id: "x",
     label: "X",
-    href: "https://x.com/Anishdotcom",
+    href: X_HREF,
     handle: "@Anishdotcom",
     description: "Building in public and sharing what I'm learning.",
     brand: "#FFFFFF",
@@ -43,7 +48,7 @@ export const SOCIAL_PROFILES: SocialProfile[] = [
   {
     id: "linkedin",
     label: "LinkedIn",
-    href: "https://www.linkedin.com/in/anish-maniyar/",
+    href: LINKEDIN_HREF,
     handle: "Anish Maniyar",
     name: "Anish Maniyar",
     description: "Backend engineering and my professional journey.",
@@ -52,7 +57,7 @@ export const SOCIAL_PROFILES: SocialProfile[] = [
   {
     id: "leetcode",
     label: "LeetCode",
-    href: "https://leetcode.com/u/isagi_yoichi11026/",
+    href: LEETCODE_HREF,
     handle: "isagi_yoichi11026",
     description: "Data structures, algorithms, and problem solving.",
     brand: "#FFA116",
@@ -61,7 +66,7 @@ export const SOCIAL_PROFILES: SocialProfile[] = [
 
 /** Public Google Drive copy of the resume. */
 export const RESUME_HREF =
-  "https://drive.google.com/file/d/1BUw3OF-p3X2KFFht_tZcGu4qZHPTgKj7/view?usp=sharing";
+  "https://drive.google.com/file/d/1jpaRZZ1HOn596KAzKwJz4hORfzspBxqR/view?usp=sharing";
 
 /** Contact email used by the About line's email icon. */
 export const CONTACT_EMAIL = "anishmaniyar4@gmail.com";

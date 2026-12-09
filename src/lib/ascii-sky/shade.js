@@ -1,5 +1,6 @@
 import { isSeenAt } from "./air.js";
-import { ALPHA, BLANK, BYTE_MAX, CENTRE, createLook, glyphOf, hash, hex, OPEN_SKY, RGBA, range, rounded, SKY_RAMP, span, TAU, } from "./cells.js";
+import { ALPHA, BLANK, BYTE_MAX, CENTRE, createLook, glyphOf, hash, NIGHT, NO_STARS, OPEN_SKY, RGBA, range, rounded, SKY_RAMP, span, TAU, THEMES, } from "./cells.js";
+export { NIGHT, NO_STARS } from "./cells.js";
 const SINE_SIZE = 4096;
 const SINE = Float64Array.from({ length: SINE_SIZE + 1 }, (_, i) => Math.sin((i / SINE_SIZE) * Math.PI * 2));
 const PER_RADIAN = SINE_SIZE / TAU;
@@ -39,12 +40,6 @@ export const layoutGrid = (width, height, dpr, skyWidth, cell, faintFrom) => {
         faintRow: faintFrom > 0 ? Math.min(rows, Math.ceil(faintFrom / cell.height)) : rows,
     };
 };
-const GLOW = { light: hex("#1052d6"), dark: hex("#d6f0ff"), sunset: hex("#00bee6") };
-const WIND_TINT = {
-    light: { glyph: 1, tile: 0 },
-    dark: { glyph: 1, tile: 0 },
-    sunset: { glyph: 2.2, tile: 0.4 },
-};
 const STREAK = { glow: 0.28, speed: 50 };
 const GUSTY = 0.7;
 const LEVEL = 2.4;
@@ -72,22 +67,10 @@ const STAR_SEED = { place: 101, glyph: 103 };
 export const TURNS = 3;
 export const EVERY_ROW = -1;
 export const UNDRAWN = -2;
-export const NIGHT = {
-    stars: 0.03,
-    star: hex("#fff6d8"),
-    glow: hex("#b0c8ff"),
-    sparkle: true,
-};
-export const NO_STARS = {
-    stars: 0,
-    star: hex("#ffffff"),
-    glow: GLOW.dark,
-    sparkle: false,
-};
 export const isStarAt = (column, row, share) => hash(column, row, STAR_SEED.place) < share;
 export const TICK = 0.09;
 export const MOST = { big: 4, small: 12 };
-export const TINTS = [hex("#ffffff"), hex("#fde68a"), hex("#e0f7ff")];
+export const TINTS = NIGHT.tints;
 const SPAWN_TRIES = 24;
 const SPAWN_MARGIN = { columns: 2, rows: 1 };
 const BIG_CHANCE = 0.35;
@@ -280,7 +263,7 @@ const shadeRow = (pass, r, isOffTurn, changesSoFar) => {
                 sparks.touched[k] = 0;
                 if (spark >= 0) {
                     code = spark;
-                    paint(glyph, TINTS[sparks.tint[k]]);
+                    paint(glyph, night.tints[sparks.tint[k]]);
                     alpha = 1;
                 }
             }
@@ -316,21 +299,21 @@ const shadeRow = (pass, r, isOffTurn, changesSoFar) => {
     }
     return changes;
 };
-export const shadeFrame = (grid, cells, air, frame, t, theme, half, every, turn) => {
+export const shadeFrame = (grid, cells, air, frame, t, variant, half, every, turn) => {
     const { columns, rows, faintRow } = grid;
-    const isDark = theme === "dark";
-    const sparks = isDark ? frame.sparkles : undefined;
+    const style = THEMES[variant] ?? THEMES["ocean-dark"];
+    const sparks = frame.night.sparkle ? frame.sparkles : undefined;
     const across = Float64Array.from({ length: columns }, (_, c) => Math.sin(c * BAND.across + t * BAND.acrossSpeed));
     const shared = {
         grid,
         frame,
         air,
-        cellAt: cells.at(t, theme),
+        cellAt: cells.at(t, variant),
         indexes: stillIndexes(cells, grid),
         t,
-        glow: isDark ? frame.night.glow : GLOW[theme],
-        windTint: WIND_TINT[theme],
-        stars: isDark ? frame.night.stars : 0,
+        glow: style.glow,
+        windTint: style.windTint,
+        stars: frame.night.stars,
         sparks,
         across,
     };

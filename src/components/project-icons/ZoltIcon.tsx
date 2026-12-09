@@ -12,7 +12,7 @@ import Image from "next/image";
 export default function ZoltIcon() {
   return (
     <Image
-      src="/images/zolt-mark.png"
+      src="/images/zolt-mark-v2.png"
       alt=""
       width={28}
       height={28}

@@ -1,5 +1,6 @@
 import { type Air } from "./air.js";
-import { type Look, type SkyCells, type SkyTheme } from "./cells.js";
+import { type Look, type SkyCells, type SkyVariant, type Stars } from "./cells.js";
+export type { Stars } from "./cells.js";
 export declare const sine: (a: number) => number;
 export type Grid = Readonly<{
     width: number;
@@ -28,12 +29,6 @@ export declare const layoutGrid: (width: number, height: number, dpr: number, sk
 export declare const TURNS = 3;
 export declare const EVERY_ROW = -1;
 export declare const UNDRAWN = -2;
-export type Stars = Readonly<{
-    stars: number;
-    star: readonly number[];
-    glow: readonly number[];
-    sparkle: boolean;
-}>;
 export declare const NIGHT: Stars;
 export declare const NO_STARS: Stars;
 export declare const isStarAt: (column: number, row: number, share: number) => boolean;
@@ -76,5 +71,5 @@ export type Frame = Readonly<{
 export declare const breathing: (columns: number, rows: number) => Float32Array;
 export declare const createFrame: (grid: Grid, colours: Uint8ClampedArray, tiles: Uint8ClampedArray, night: Stars) => Frame;
 export declare const streak: (vx: number, vy: number, glow: number) => number;
-export declare const shadeFrame: (grid: Grid, cells: SkyCells, air: Air, frame: Frame, t: number, theme: SkyTheme, half: number, every: number, turn: number) => number;
+export declare const shadeFrame: (grid: Grid, cells: SkyCells, air: Air, frame: Frame, t: number, variant: SkyVariant, half: number, every: number, turn: number) => number;
 export {};

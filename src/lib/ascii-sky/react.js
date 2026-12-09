@@ -1,25 +1,25 @@
 "use client";
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { useEffect, useRef, useState } from "react";
-import { mountSky, SKY_HEIGHT, stillSky } from "./index.js";
+import { mountSky, resolveSkyVariant, SKY_HEIGHT, stillSky } from "./index.js";
 const FADE = "opacity 700ms";
 const fill = { position: "absolute", inset: 0, width: "100%", height: "100%" };
-export const AsciiSky = ({ theme = "auto", assets, faintFrom, ignore, night, className, style, }) => {
+export const AsciiSky = ({ appearance = "dark", skyTheme = "ocean", variant, assets, faintFrom, ignore, className, style }) => {
     const canvasRef = useRef(null);
     const skyRef = useRef(undefined);
     const [isDrawn, setIsDrawn] = useState(false);
-    const themeRef = useRef(theme);
+    const chosen = variant ?? resolveSkyVariant(appearance, skyTheme);
+    const variantRef = useRef(chosen);
     useEffect(() => {
         const element = canvasRef.current;
         if (!element) {
             return;
         }
         const mounted = mountSky(element, {
-            theme: themeRef.current,
+            variant: variantRef.current,
             assets,
             faintFrom,
             ignore,
-            night,
         });
         skyRef.current = mounted;
         mounted.ready
@@ -34,12 +34,12 @@ export const AsciiSky = ({ theme = "auto", assets, faintFrom, ignore, night, cla
             skyRef.current = undefined;
             setIsDrawn(false);
         };
-    }, [assets, faintFrom, ignore, night]);
+    }, [assets, faintFrom, ignore]);
     useEffect(() => {
-        themeRef.current = theme;
-        skyRef.current?.setTheme(theme);
-    }, [theme]);
-    const still = theme === "auto" ? undefined : stillSky(theme, assets);
+        variantRef.current = chosen;
+        skyRef.current?.setTheme(chosen);
+    }, [chosen]);
+    const still = stillSky(chosen, assets);
     return (_jsxs("div", { "aria-hidden": "true", className: className, style: {
             position: "relative",
             width: "100%",

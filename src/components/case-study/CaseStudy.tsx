@@ -1,26 +1,46 @@
-import Image from "next/image";
 import Link from "next/link";
 import type { CaseStudy } from "../../data/case-studies";
-import { TECH_LABELS } from "../../data/projects";
+import { getCaseStudyNeighbors } from "../../data/case-studies";
+import { ProjectIcon } from "../project-icons";
 import ArchitectureDiagram from "./ArchitectureDiagram";
+import GoToTop from "./GoToTop";
 import ProjectActions from "./ProjectActions";
+import TechStack from "./TechStack";
+
+/*
+ * Editorial case-study layout. One vertical column, numbered sections,
+ * and no dashboard chrome. The project mark sits next to the name; the
+ * GitHub/live actions stay aligned to the right of the hero.
+ */
+
+function sectionId(study: CaseStudy, name: string) {
+  return `${study.slug}-${name}`;
+}
 
 export default function CaseStudyPage({ study }: { study: CaseStudy }) {
+  const { prev, next } = getCaseStudyNeighbors(study.slug);
+  const hasArchitecture =
+    study.architecture.intro.length > 0 ||
+    Boolean(study.architecture.components?.length) ||
+    Boolean(study.architecture.images?.length);
+
   return (
-    <article>
-      <Link href="/#work" className="cs-back" data-cuelume-navigate="">
-        <span aria-hidden="true">←</span> All Projects
+    <article className="cs">
+      <Link href="/work" className="cs-back" data-cuelume-navigate="">
+        <span aria-hidden="true">←</span> View all projects
       </Link>
 
       <header className="cs-hero">
         <p className="cs-index">Projects / {study.index}</p>
         <div className="cs-hero-top">
           <div className="cs-hero-main">
-            <h1>{study.name}</h1>
-            <p className="cs-tagline">{study.tagline}</p>
-            <p className="cs-meta">
-              {study.primaryLanguage} · {study.category} · {study.domain}
-            </p>
+            <div className="cs-title-row">
+              <span className="cs-logo" aria-hidden="true">
+                <ProjectIcon id={study.slug} />
+              </span>
+              <h1>{study.name}</h1>
+            </div>
+            <p className="cs-summary">{study.summary}</p>
           </div>
           {study.repo || study.live ? (
             <ProjectActions repo={study.repo} live={study.live} />
@@ -28,129 +48,220 @@ export default function CaseStudyPage({ study }: { study: CaseStudy }) {
         </div>
       </header>
 
-      {study.heroImage ? (
-        <div className="cs-visual">
-          <Image
-            src={study.heroImage}
-            alt={`${study.name} product screenshot`}
-            width={1400}
-            height={788}
-            priority
-          />
-        </div>
-      ) : null}
+      {study.unavailable ? (
+        <section aria-labelledby={sectionId(study, "unavailable")}>
+          <h2 id={sectionId(study, "unavailable")}>
+            {study.unavailable.title}
+          </h2>
+          <p className="cs-body">{study.unavailable.body}</p>
+        </section>
+      ) : (
+        <>
+          {study.snapshot.length > 0 ? (
+            <section aria-labelledby={sectionId(study, "snapshot")}>
+              <h2 id={sectionId(study, "snapshot")}>Engineering snapshot</h2>
+              <ul className="cs-snapshot">
+                {study.snapshot.map((fact) => (
+                  <li key={fact.label} className="cs-snapshot-item">
+                    <p className="cs-snapshot-label">{fact.label}</p>
+                    <p className="cs-snapshot-value">{fact.value}</p>
+                    {fact.note ? (
+                      <p className="cs-snapshot-note">{fact.note}</p>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
 
-      <section aria-labelledby={`${study.slug}-architecture`}>
-        <h2 id={`${study.slug}-architecture`}>Architecture</h2>
-        <p className="cs-body">{study.flow}</p>
-        <ArchitectureDiagram images={study.architectureImages} />
-      </section>
+          {hasArchitecture ? (
+            <section aria-labelledby={sectionId(study, "architecture")}>
+              <h2 id={sectionId(study, "architecture")}>Architecture</h2>
+              {study.architecture.intro.map((paragraph, index) => (
+                <p key={`${study.slug}-arch-${index}`} className="cs-body">
+                  {paragraph}
+                </p>
+              ))}
+              <ArchitectureDiagram images={study.architecture.images} />
+              {study.architecture.components?.length ? (
+                <dl className="cs-components">
+                  {study.architecture.components.map((component) => (
+                    <div key={component.name} className="cs-component">
+                      <dt>{component.name}</dt>
+                      <dd>{component.role}</dd>
+                    </div>
+                  ))}
+                </dl>
+              ) : null}
+            </section>
+          ) : null}
 
-      <section aria-labelledby={`${study.slug}-overview`}>
-        <h2 id={`${study.slug}-overview`}>Overview</h2>
-        <div className="cs-highlight">
-          <h3>Problem</h3>
-          <p className="cs-body">{study.problem}</p>
-        </div>
-        <div className="cs-highlight">
-          <h3>Solution</h3>
-          <p className="cs-body">{study.solution}</p>
-        </div>
-      </section>
+          {study.problemApproach.length > 0 ? (
+            <section aria-labelledby={sectionId(study, "problem-approach")}>
+              <h2 id={sectionId(study, "problem-approach")}>
+                Problem &amp; approach
+              </h2>
+              {study.problemApproach.map((paragraph, index) => (
+                <p key={`${study.slug}-approach-${index}`} className="cs-body">
+                  {paragraph}
+                </p>
+              ))}
+            </section>
+          ) : null}
 
-      {study.results && study.results.length > 0 ? (
-        <section aria-labelledby={`${study.slug}-results`}>
-          <h2 id={`${study.slug}-results`}>Engineering results</h2>
-          <div className="cs-results">
-            {study.results.map((result) => (
-              <div key={result.label} className="cs-result">
-                <p className="cs-result-label">{result.label}</p>
-                <p className="cs-result-value">{result.value}</p>
-                <p className="cs-body">{result.context}</p>
+          {study.howItWorks.length > 0 ? (
+            <section aria-labelledby={sectionId(study, "how-it-works")}>
+              <h2 id={sectionId(study, "how-it-works")}>How it works</h2>
+              <ol className="cs-stages">
+                {study.howItWorks.map((stage, index) => (
+                  <li key={stage.title} className="cs-stage">
+                    <div className="cs-stage-head">
+                      <span className="cs-stage-num" aria-hidden="true">
+                        {String(index + 1).padStart(2, "0")}
+                      </span>
+                      <h3>{stage.title}</h3>
+                    </div>
+                    <dl className="cs-stage-fields">
+                      <div>
+                        <dt>What happens</dt>
+                        <dd>{stage.what}</dd>
+                      </div>
+                      <div>
+                        <dt>Data flow</dt>
+                        <dd>{stage.data}</dd>
+                      </div>
+                      <div>
+                        <dt>Why it matters</dt>
+                        <dd>{stage.why}</dd>
+                      </div>
+                      <div>
+                        <dt>Failure handling</dt>
+                        <dd>{stage.failure}</dd>
+                      </div>
+                    </dl>
+                  </li>
+                ))}
+              </ol>
+            </section>
+          ) : null}
+
+          {study.highlights.length > 0 ? (
+            <section aria-labelledby={sectionId(study, "highlights")}>
+              <h2 id={sectionId(study, "highlights")}>
+                Engineering highlights
+              </h2>
+              <div className="cs-highlights">
+                {study.highlights.map((highlight) => (
+                  <article key={highlight.title} className="cs-highlight">
+                    <h3>{highlight.title}</h3>
+                    <dl className="cs-field-list">
+                      <div>
+                        <dt>Problem</dt>
+                        <dd>{highlight.problem}</dd>
+                      </div>
+                      <div>
+                        <dt>Implementation</dt>
+                        <dd>{highlight.implementation}</dd>
+                      </div>
+                      <div>
+                        <dt>Benefit</dt>
+                        <dd>{highlight.benefit}</dd>
+                      </div>
+                    </dl>
+                  </article>
+                ))}
               </div>
-            ))}
-          </div>
-        </section>
-      ) : null}
+            </section>
+          ) : null}
 
-      <section aria-labelledby={`${study.slug}-highlights`}>
-        <h2 id={`${study.slug}-highlights`}>Engineering highlights</h2>
-        {study.highlights.map((highlight) => (
-          <div key={highlight.title} className="cs-highlight">
-            <h3>{highlight.title}</h3>
-            <p className="cs-body">{highlight.body}</p>
-          </div>
-        ))}
-      </section>
-
-      <section aria-labelledby={`${study.slug}-how-it-works`}>
-        <h2 id={`${study.slug}-how-it-works`}>How it works</h2>
-        <ol className="cs-steps">
-          {study.diagram.map((node, index) => (
-            <li key={node.title} className="cs-step">
-              <span className="cs-step-num" aria-hidden="true">
-                {String(index + 1).padStart(2, "0")}
-              </span>
-              <div>
-                <h3 className="cs-step-title">{node.title}</h3>
-                <p className="cs-step-body">{node.sub}</p>
+          {study.decisions.length > 0 ? (
+            <section aria-labelledby={sectionId(study, "decisions")}>
+              <h2 id={sectionId(study, "decisions")}>Design decisions</h2>
+              <div className="cs-decisions">
+                {study.decisions.map((decision) => (
+                  <article key={decision.title} className="cs-decision">
+                    <h3>{decision.title}</h3>
+                    <dl className="cs-field-list">
+                      <div>
+                        <dt>Context</dt>
+                        <dd>{decision.context}</dd>
+                      </div>
+                      <div>
+                        <dt>Alternatives considered</dt>
+                        <dd>{decision.alternatives}</dd>
+                      </div>
+                      <div>
+                        <dt>Decision</dt>
+                        <dd>{decision.decision}</dd>
+                      </div>
+                      <div>
+                        <dt>Reasoning</dt>
+                        <dd>{decision.reasoning}</dd>
+                      </div>
+                      <div>
+                        <dt>Trade-offs</dt>
+                        <dd>{decision.tradeoffs}</dd>
+                      </div>
+                      <div>
+                        <dt>Outcome</dt>
+                        <dd>{decision.outcome}</dd>
+                      </div>
+                    </dl>
+                  </article>
+                ))}
               </div>
-            </li>
-          ))}
-        </ol>
-      </section>
+            </section>
+          ) : null}
 
-      <section aria-labelledby={`${study.slug}-decisions`}>
-        <h2 id={`${study.slug}-decisions`}>Design decisions</h2>
-        {study.decisions.map((decision) => (
-          <div key={decision.title} className="cs-highlight">
-            <h3>{decision.title}</h3>
-            <p className="cs-body">{decision.body}</p>
-          </div>
-        ))}
-      </section>
+          {study.limitations.length > 0 ? (
+            <section aria-labelledby={sectionId(study, "limitations")}>
+              <h2 id={sectionId(study, "limitations")}>
+                Known limitations
+              </h2>
+              <ul className="cs-list">
+                {study.limitations.map((item) => (
+                  <li key={item}>{item}</li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
 
-      {study.challenges ? (
-        <section aria-labelledby={`${study.slug}-challenges`}>
-          <h2 id={`${study.slug}-challenges`}>Challenges &amp; learnings</h2>
-          <p className="cs-body">{study.challenges}</p>
-        </section>
-      ) : null}
-
-      {study.limitations && study.limitations.length > 0 ? (
-        <section aria-labelledby={`${study.slug}-limitations`}>
-          <h2 id={`${study.slug}-limitations`}>Known limitations</h2>
-          <ul className="cs-list">
-            {study.limitations.map((item) => (
-              <li key={item}>{item}</li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
-
-      <section aria-labelledby={`${study.slug}-stack`}>
-        <h2 id={`${study.slug}-stack`}>Technology stack</h2>
-        <div className="cs-stack">
-          {study.stack.map((group) => (
-            <div key={group.label} className="cs-stack-group">
-              <h3>{group.label}</h3>
-              <p className="cs-stack-items">
-                {group.ids.map((id) => TECH_LABELS[id]).join(" · ")}
-              </p>
-            </div>
-          ))}
-        </div>
-      </section>
+          {study.tech.length > 0 ? (
+            <section aria-labelledby={sectionId(study, "stack")}>
+              <h2 id={sectionId(study, "stack")}>Technology stack</h2>
+              <TechStack ids={study.tech} />
+            </section>
+          ) : null}
+        </>
+      )}
 
       <footer className="cs-footer">
-        <span className="cs-nav">
-          <Link href={`/work/${study.next.slug}`} data-cuelume-navigate="">
-            Next project: {study.next.name} →
+        <nav className="cs-pager" aria-label="Project navigation">
+          <Link
+            href={`/work/${prev.slug}`}
+            className="cs-pager-link cs-pager-prev"
+            data-cuelume-navigate=""
+          >
+            <span className="cs-pager-dir">← Previous</span>
+            <span className="cs-pager-name">{prev.name}</span>
           </Link>
-          <Link href="/#work" data-cuelume-navigate="">
-            All Projects
+          <Link
+            href="/work"
+            className="cs-pager-all"
+            data-cuelume-navigate=""
+          >
+            All projects
           </Link>
-        </span>
+          <Link
+            href={`/work/${next.slug}`}
+            className="cs-pager-link cs-pager-next"
+            data-cuelume-navigate=""
+          >
+            <span className="cs-pager-dir">Next →</span>
+            <span className="cs-pager-name">{next.name}</span>
+          </Link>
+        </nav>
+        <GoToTop />
       </footer>
     </article>
   );

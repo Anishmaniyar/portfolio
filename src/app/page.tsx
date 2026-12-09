@@ -1,15 +1,22 @@
 import AvatarStack from "../components/AvatarStack";
-import ConnectRow from "../components/ConnectRow";
 import ContributionsSection from "../components/ContributionsSection";
 import QuoteSection from "../components/QuoteSection";
 import SearchButton from "../components/SearchButton";
 import SkillsSection from "../components/SkillsSection";
 import SiteFooter from "../components/SiteFooter";
 import Sky from "../components/Sky";
+import SkyThemeToggle from "../components/SkyThemeToggle";
 import ThemeToggle from "../components/ThemeToggle";
 import WorkSection from "../components/WorkSection";
 import WritingSection from "../components/WritingSection";
-import { CONTACT_EMAIL, MEDIUM_HREF } from "../data/social";
+import {
+  CONTACT_EMAIL,
+  GITHUB_HREF,
+  LINKEDIN_HREF,
+  MEDIUM_HREF,
+  RESUME_HREF,
+  X_HREF,
+} from "../data/social";
 
 function VerifiedBadge() {
   return (
@@ -63,6 +70,68 @@ function MailIcon() {
   );
 }
 
+function GitHubIcon() {
+  return (
+    <svg
+      width="15"
+      height="15"
+      viewBox="0 0 24 24"
+      fill="currentColor"
+      aria-hidden="true"
+    >
+      <path d="M12 .3a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2.2c-3.3.7-4-1.6-4-1.6-.6-1.4-1.4-1.8-1.4-1.8-1.1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1.1 1.8 2.9 1.3 3.5 1 .1-.8.4-1.3.8-1.6-2.7-.3-5.5-1.3-5.5-5.9 0-1.3.5-2.4 1.2-3.2-.1-.3-.5-1.5.1-3.2 0 0 1-.3 3.3 1.2a11.5 11.5 0 0 1 6 0c2.3-1.5 3.3-1.2 3.3-1.2.6 1.7.2 2.9.1 3.2.8.8 1.2 1.9 1.2 3.2 0 4.6-2.8 5.6-5.5 5.9.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A12 12 0 0 0 12 .3z" />
+    </svg>
+  );
+}
+
+function XIcon() {
+  return (
+    <svg
+      width="15"
+      height="15"
+      viewBox="0 0 24 24"
+      fill="currentColor"
+      aria-hidden="true"
+    >
+      <path d="M14.2 10.2 23 0h-2.1l-7.6 8.8L7.3 0H.3l9.2 13.3L.3 24h2l8-9.3 6.4 9.3h7l-9.5-13.8Zm-2.8 3.3-.9-1.3L3 1.6h3.2l6 8.5.9 1.3 7.8 11h-3.2z" />
+    </svg>
+  );
+}
+
+function LinkedInIcon() {
+  return (
+    <svg
+      width="15"
+      height="15"
+      viewBox="0 0 24 24"
+      fill="currentColor"
+      aria-hidden="true"
+    >
+      <path d="M20.4 20.5h-3.5V15c0-1.3 0-3-1.9-3s-2.1 1.4-2.1 2.9v5.6H9.4V9h3.4v1.6h.1c.5-.9 1.6-1.9 3.4-1.9 3.6 0 4.3 2.4 4.3 5.5v6.3zM5.3 7.4a2.1 2.1 0 1 1 0-4.1 2.1 2.1 0 0 1 0 4.1Zm1.8 13H3.6V9h3.5v11.4ZM22.2 0H1.8C.8 0 0 .8 0 1.7v20.6c0 .9.8 1.7 1.8 1.7h20.4c1 0 1.8-.8 1.8-1.7V1.7C24 .8 23.2 0 22.2 0z" />
+    </svg>
+  );
+}
+
+function ResumeIcon() {
+  return (
+    <svg
+      width="15"
+      height="15"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z" />
+      <path d="M14 2v4a2 2 0 0 0 2 2h4" />
+      <path d="M10 9H8M16 13H8M16 17H8" />
+    </svg>
+  );
+}
+
 export default function Home() {
   const githubUsername = process.env.GITHUB_USERNAME ?? null;
 
@@ -81,7 +150,10 @@ export default function Home() {
               <div className="text-muted mt-1">Backend Engg</div>
             </div>
             <SearchButton />
-            <ThemeToggle />
+            <div className="header-controls">
+              <SkyThemeToggle />
+              <ThemeToggle />
+            </div>
           </header>
 
           <section
@@ -90,23 +162,47 @@ export default function Home() {
             className="about-section scroll-mt-24"
           >
             <div className="about-text">
-              <p>FAFO builder — I&apos;d rather build and break things.</p>
-              <p>Into system design and the stuff that breaks in prod.</p>
               <p>
-                Reach me via email{" "}
+                FAFO builder. I learn by building things, breaking them, and
+                understanding why they broke.
+              </p>
+              <p>
+                Interested in system design, distributed systems, and the
+                engineering behind reliable software.
+              </p>
+              <p>
+                Reach me via{" "}
                 <a
-                  href={`https://mail.google.com/mail/u/0/?fs=1&to=${CONTACT_EMAIL}&tf=cm`}
-                  aria-label="Email me"
+                  href={`mailto:${CONTACT_EMAIL}`}
+                  aria-label={`Email ${CONTACT_EMAIL}`}
                   className="about-link"
                   data-cuelume-tap=""
                   data-cuelume-hover=""
                   data-cuelume-emphasis="subtle"
                 >
                   <MailIcon />
+                </a>{" "}
+                · See my code on{" "}
+                <a
+                  href={GITHUB_HREF}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="See my code on GitHub"
+                  className="about-link"
+                  data-cuelume-tap=""
+                  data-cuelume-hover=""
+                  data-cuelume-emphasis="subtle"
+                >
+                  <GitHubIcon />
                 </a>
-                . Read my blogs on Medium{" "}
+                .
+              </p>
+              <p>
+                Read my blogs on{" "}
                 <a
                   href={MEDIUM_HREF}
+                  target="_blank"
+                  rel="noopener noreferrer"
                   aria-label="Read my blogs on Medium"
                   className="about-link"
                   data-cuelume-tap=""
@@ -114,18 +210,49 @@ export default function Home() {
                   data-cuelume-emphasis="subtle"
                 >
                   <MediumIcon />
+                </a>{" "}
+                · Find me on{" "}
+                <a
+                  href={X_HREF}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Find me on X"
+                  className="about-link"
+                  data-cuelume-tap=""
+                  data-cuelume-hover=""
+                  data-cuelume-emphasis="subtle"
+                >
+                  <XIcon />
+                </a>{" "}
+                and{" "}
+                <a
+                  href={LINKEDIN_HREF}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Find me on LinkedIn"
+                  className="about-link"
+                  data-cuelume-tap=""
+                  data-cuelume-hover=""
+                  data-cuelume-emphasis="subtle"
+                >
+                  <LinkedInIcon />
+                </a>{" "}
+                · grab my
+                <a
+                  href={RESUME_HREF}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Open my resume"
+                  className="about-link"
+                  data-cuelume-tap=""
+                  data-cuelume-hover=""
+                  data-cuelume-emphasis="subtle"
+                >
+                  <ResumeIcon /> Resume
                 </a>
                 .
               </p>
             </div>
-          </section>
-
-          <section
-            id="connect"
-            aria-label="Connect"
-            className="connect-section scroll-mt-24"
-          >
-            <ConnectRow />
           </section>
 
           <WorkSection />

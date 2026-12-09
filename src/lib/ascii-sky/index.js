@@ -1,7 +1,7 @@
-import { skyCells, sunsetColours, sunsetGradient, } from "./cells.js";
+import { gradientColours, gradientOf, resolveSkyVariant, skyCells, THEMES, } from "./cells.js";
 import { CONTROLS, measureShapes, startSky } from "./engine.js";
-import { NIGHT } from "./shade.js";
 export { CONTROLS } from "./engine.js";
+export { resolveSkyVariant } from "./cells.js";
 export { NIGHT } from "./shade.js";
 export const sky = {
     columns: 400,
@@ -59,6 +59,12 @@ const loadSky = async (assets, signal) => {
         pixelsOf(skyUrl(assets, "near"), signal),
         pixelsOf(skyUrl(assets, "far"), signal),
     ]);
+    const rgb = Object.fromEntries(Object.entries(THEMES).map(([variant, style]) => [
+        variant,
+        style.stops
+            ? gradientColours(sky.columns, sky.rows, sky.cellHeight, text, style.stops)
+            : style.image === "dark" ? dark.pixels : light.pixels,
+    ]));
     return skyCells({
         still: {
             columns: sky.columns,
@@ -66,35 +72,34 @@ const loadSky = async (assets, signal) => {
             cellWidth: sky.cellWidth,
             cellHeight: sky.cellHeight,
             text,
-            rgb: {
-                light: light.pixels,
-                dark: dark.pixels,
-                sunset: sunsetColours(sky.columns, sky.rows, sky.cellHeight, text),
-            },
+            rgb,
         },
         near,
         far,
         shapes: measureShapes(sky.cellWidth, sky.cellHeight),
     });
 };
-const STILL_OPACITY = { light: 0.4, dark: 0.33, sunset: 0.4 };
-export const stillSky = (theme, assets = DEFAULT_ASSETS) => ({
-    background: theme === "sunset"
-        ? sunsetGradient()
-        : `url("${skyUrl(assets, theme)}") center top / ${SKY_WIDTH}px ${SKY_HEIGHT}px repeat-x`,
-    imageRendering: "pixelated",
-    opacity: STILL_OPACITY[theme],
-});
-export const mountSky = (canvas, { theme = "auto", assets = DEFAULT_ASSETS, faintFrom, ignore = CONTROLS, night = NIGHT, } = {}) => {
+export const stillSky = (variant = "ocean-dark", assets = DEFAULT_ASSETS) => {
+    const style = THEMES[variant] ?? THEMES["ocean-dark"];
+    return {
+        background: style.stops
+            ? gradientOf(style.stops)
+            : `url("${skyUrl(assets, style.image)}") center top / ${SKY_WIDTH}px ${SKY_HEIGHT}px repeat-x`,
+        imageRendering: "pixelated",
+        opacity: style.stillOpacity,
+    };
+};
+export const mountSky = (canvas, { appearance = "dark", skyTheme = "ocean", variant, assets = DEFAULT_ASSETS, faintFrom, ignore = CONTROLS, night } = {}) => {
+    const chosen = variant ?? resolveSkyVariant(appearance, skyTheme);
     const loading = new AbortController();
-    const mounted = { theme, running: undefined };
+    const mounted = { theme: chosen, running: undefined };
     const ready = loadSky(assets, loading.signal).then((cells) => {
         if (!loading.signal.aborted) {
             mounted.running = startSky(canvas, cells, SKY_WIDTH, CELL, {
-                theme: mounted.theme,
+                variant: mounted.theme,
                 faintFrom,
                 ignore,
-                night,
+                night: night ?? THEMES[mounted.theme]?.night,
             });
         }
     }, (error) => {

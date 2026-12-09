@@ -1,5 +1,5 @@
-import { type SkyCells, type SkyTheme } from "./cells.js";
-import { type CellSize, type Stars } from "./shade.js";
+import { type SkyCells, type SkyVariant, type Stars } from "./cells.js";
+import { type CellSize } from "./shade.js";
 export declare const FULL_RATE = 60;
 export declare const HALF_RATE = 30;
 export declare const STEP: number;
@@ -17,16 +17,15 @@ export declare const fitGlyphs: (ink: Ink, cellWidth: number, cellHeight: number
     y: number;
 };
 export declare const measureShapes: (cellWidth: number, cellHeight: number) => Float32Array;
-export type ThemeChoice = SkyTheme | "auto";
 export type SkyConfig = Readonly<{
-    theme: ThemeChoice;
+    variant: SkyVariant;
     faintFrom: number | undefined;
     ignore: string;
-    night: Stars;
+    night?: Stars;
 }>;
 export type Sky = {
-    setTheme: (theme: ThemeChoice) => void;
+    setTheme: (variant: SkyVariant) => void;
     stop: () => void;
 };
-export declare const startSky: (canvas: HTMLCanvasElement, cells: SkyCells, skyWidth: number, cell: CellSize, { theme: chosen, faintFrom, ignore, night }: SkyConfig) => Sky;
+export declare const startSky: (canvas: HTMLCanvasElement, cells: SkyCells, skyWidth: number, cell: CellSize, { variant: chosen, faintFrom, ignore, night }: SkyConfig) => Sky;
 export {};

@@ -148,8 +148,61 @@ const CLOUD_SHADE = 0;
 const CLOUD_COVER = 1;
 const LAYER_SCALE = 2;
 const palette = (...colours) => colours.map(hex);
+const rgbToHex = ([r, g, b]) =>
+    `#${[r, g, b]
+        .map((v) => Math.max(0, Math.min(BYTE_MAX, Math.round(v))).toString(16).padStart(2, "0"))
+        .join("")}`;
+const tone = (colour, lightness, chroma = 1) => {
+    const [l, a, b] = oklab(...hex(colour));
+    return rgbToHex(fromOklab(Math.min(0.98, Math.max(0.06, l * lightness)), a * chroma, b * chroma));
+};
+const tonePalette = (colours, lightness, chroma) => palette(...colours.map((colour) => tone(colour, lightness, chroma)));
+const stopsOf = (...stops) => stops.map(([at, colour]) => ({ at, colour }));
+const tintOf = (stars, star, glow, sparkle, tints) => ({
+    stars,
+    star: hex(star),
+    glow: hex(glow),
+    sparkle,
+    tints: palette(...tints),
+});
+export const SKY_THEME_NAMES = ["ocean", "sunset", "autumn"];
+export const SKY_APPEARANCES = ["light", "dark"];
+export const isSkyTheme = (value) => SKY_THEME_NAMES.includes(value);
+export const isSkyAppearance = (value) => SKY_APPEARANCES.includes(value);
+export const isSkyVariant = (value) => {
+    const [theme, appearance] = String(value ?? "").split("-");
+    return isSkyTheme(theme) && isSkyAppearance(appearance);
+};
+export const resolveSkyVariant = (appearance, theme) =>
+    `${isSkyTheme(theme) ? theme : "ocean"}-${appearance === "light" ? "light" : "dark"}`;
+export const NO_STARS = tintOf(0, "#ffffff", "#d6f0ff", false, ["#ffffff"]);
+export const NIGHT = tintOf(0.03, "#fff6d8", "#b0c8ff", true, ["#ffffff", "#fde68a", "#e0f7ff"]);
+const SUNSET_NIGHT = tintOf(0.018, "#ffd8c8", "#df4f9d", true, ["#ffd8c8", "#ffbb4a", "#f9bfd2"]);
+const AUTUMN_NIGHT = tintOf(0.012, "#ffbb4a", "#ff9148", true, ["#ffbb4a", "#ff9148", "#e9bb8c"]);
+export const SUNSET_STOPS = stopsOf(
+    [0, "#5a4cc2"],
+    [100, "#9551c6"],
+    [180, "#df4f9d"],
+    [260, "#ff6a63"],
+    [340, "#ff9148"],
+    [440, "#ffbb4a"],
+);
+export const SUNSET_DARK_STOPS = SUNSET_STOPS.map(({ at, colour }) => ({ at, colour: tone(colour, 0.42, 0.88) }));
+export const AUTUMN_STOPS = stopsOf(
+    [0, "#8c5a3a"],
+    [100, "#b86a3c"],
+    [180, "#d98a3f"],
+    [260, "#ff9148"],
+    [340, "#ffbb4a"],
+    [440, "#f7d9a0"],
+);
+export const AUTUMN_DARK_STOPS = AUTUMN_STOPS.map(({ at, colour }) => ({ at, colour: tone(colour, 0.38, 0.85) }));
+const SUNSET_TILE = ["#ffeedd", "#ffd8c8", "#f9bfd2", "#e3a6d6"];
+const SUNSET_INK = ["#ff9a68", "#f87a96", "#d064b0", "#985cc4"];
+const AUTUMN_TILE = ["#fff4df", "#ffe7c4", "#f6d2a6", "#e9bb8c"];
+const AUTUMN_INK = ["#c46a2f", "#a6532c", "#873c28", "#6d3226"];
 export const THEMES = {
-    light: {
+    "ocean-light": {
         inside: codes(" .:;o8%@"),
         tile: palette("#ffffff", "#f5f8fc", "#ebf1f8", "#dfe8f2"),
         glyph: palette("#b8cee0", "#a0bbd3", "#8aa8c6", "#7496b9"),
@@ -158,8 +211,13 @@ export const THEMES = {
         smallestCloud: 0,
         clouds: true,
         farClouds: true,
+        glow: hex("#1052d6"),
+        windTint: { glyph: 1, tile: 0 },
+        night: NO_STARS,
+        image: "light",
+        stillOpacity: 0.4,
     },
-    dark: {
+    "ocean-dark": {
         inside: codes(" .:;o8%#@"),
         tile: palette("#ffffff", "#e6edf8", "#bccbe4", "#8a9fc6"),
         glyph: palette("#c6d4ea", "#aebfdc", "#8ea3c8", "#6d83ad"),
@@ -168,50 +226,96 @@ export const THEMES = {
         smallestCloud: 0,
         clouds: false,
         farClouds: false,
+        glow: hex("#d6f0ff"),
+        windTint: { glyph: 1, tile: 0 },
+        night: NIGHT,
+        image: "dark",
+        stillOpacity: 0.33,
     },
-    sunset: {
+    "sunset-light": {
         inside: codes(" .:;o8%@"),
-        tile: palette("#ffeedd", "#ffd8c8", "#f9bfd2", "#e3a6d6"),
-        glyph: palette("#ff9a68", "#f87a96", "#d064b0", "#985cc4"),
-        edge: palette("#ff9a68", "#f87a96", "#d064b0", "#985cc4"),
+        tile: palette(...SUNSET_TILE),
+        glyph: palette(...SUNSET_INK),
+        edge: palette(...SUNSET_INK),
         wash: { thin: 0.3, dense: 0.6 },
         smallestCloud: 0,
         clouds: true,
         farClouds: true,
+        glow: hex("#ff9148"),
+        windTint: { glyph: 2.2, tile: 0.4 },
+        night: NO_STARS,
+        stops: SUNSET_STOPS,
+        stillOpacity: 0.4,
+    },
+    "sunset-dark": {
+        inside: codes(" .:;o8%#@"),
+        tile: tonePalette(SUNSET_TILE, 0.55, 1),
+        glyph: tonePalette(SUNSET_INK, 0.86, 0.9),
+        edge: tonePalette(SUNSET_INK, 0.86, 0.9),
+        wash: { thin: 0.22, dense: 0.48 },
+        smallestCloud: 0,
+        clouds: true,
+        farClouds: true,
+        glow: hex("#ff6a63"),
+        windTint: { glyph: 1.8, tile: 0.35 },
+        night: SUNSET_NIGHT,
+        stops: SUNSET_DARK_STOPS,
+        stillOpacity: 0.4,
+    },
+    "autumn-light": {
+        inside: codes(" .:;o8%@"),
+        tile: palette(...AUTUMN_TILE),
+        glyph: palette(...AUTUMN_INK),
+        edge: palette(...AUTUMN_INK),
+        wash: { thin: 0.26, dense: 0.56 },
+        smallestCloud: 0,
+        clouds: true,
+        farClouds: true,
+        glow: hex("#ff9148"),
+        windTint: { glyph: 1.6, tile: 0.3 },
+        night: NO_STARS,
+        stops: AUTUMN_STOPS,
+        stillOpacity: 0.4,
+    },
+    "autumn-dark": {
+        inside: codes(" .:;o8%#@"),
+        tile: tonePalette(AUTUMN_TILE, 0.52, 1),
+        glyph: tonePalette(AUTUMN_INK, 0.9, 0.9),
+        edge: tonePalette(AUTUMN_INK, 0.9, 0.9),
+        wash: { thin: 0.24, dense: 0.5 },
+        smallestCloud: 0,
+        clouds: true,
+        farClouds: true,
+        glow: hex("#ffbb4a"),
+        windTint: { glyph: 1.5, tile: 0.35 },
+        night: AUTUMN_NIGHT,
+        stops: AUTUMN_DARK_STOPS,
+        stillOpacity: 0.4,
     },
 };
-export const SUNSET_STOPS = [
-    { at: 0, colour: "#5a4cc2" },
-    { at: 100, colour: "#9551c6" },
-    { at: 180, colour: "#df4f9d" },
-    { at: 260, colour: "#ff6a63" },
-    { at: 340, colour: "#ff9148" },
-    { at: 440, colour: "#ffbb4a" },
-];
-const SUNSET_LAB = SUNSET_STOPS.map(({ at, colour }) => ({ at, lab: oklab(...hex(colour)) }));
-const SUNSET_DEPTH = 0.1;
-const sunsetAt = (y) => {
-    const [first] = SUNSET_LAB;
-    const last = SUNSET_LAB.at(-1) ?? first;
+const gradientAt = (stops, y) => {
+    const labs = stops.map(({ at, colour }) => ({ at, lab: oklab(...hex(colour)) }));
+    const [first] = labs;
+    const last = labs.at(-1) ?? first;
     if (y <= first.at) {
         return first.lab;
     }
     if (y >= last.at) {
         return last.lab;
     }
-    const next = SUNSET_LAB.findIndex(({ at }) => at >= y);
-    const above = SUNSET_LAB[next - 1];
-    const below = SUNSET_LAB[next];
+    const next = labs.findIndex(({ at }) => at >= y);
+    const above = labs[next - 1];
+    const below = labs[next];
     const t = (y - above.at) / (below.at - above.at);
-    const [a, b] = [above.lab, below.lab];
-    return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+    return above.lab.map((v, k) => v + (below.lab[k] - v) * t);
 };
-export const sunsetColours = (columns, rows, cellHeight, text) => {
+const GRADIENT_DEPTH = 0.1;
+export const gradientColours = (columns, rows, cellHeight, text, stops) => {
     const written = text.split("\n");
     const lines = range(rows).map((r) => written[r] ?? "");
     const shades = range(rows).map((r) => {
-        const [lightness, a, b] = sunsetAt((r + CENTRE) * cellHeight);
-        return SKY_RAMP.split("").map((_, g) => fromOklab(lightness + SUNSET_DEPTH * (CENTRE - g / (SKY_RAMP.length - 1)), a, b));
+        const [lightness, a, b] = gradientAt(stops, (r + CENTRE) * cellHeight);
+        return SKY_RAMP.split("").map((_, g) => fromOklab(lightness + GRADIENT_DEPTH * (CENTRE - g / (SKY_RAMP.length - 1)), a, b));
     });
     return Uint8ClampedArray.from({ length: columns * rows * RGBA }, (_, i) => {
         const channel = i % RGBA;
@@ -222,8 +326,9 @@ export const sunsetColours = (columns, rows, cellHeight, text) => {
         return channel === ALPHA ? BYTE_MAX : shades[r][Math.max(0, SKY_RAMP.indexOf(glyph))][channel];
     });
 };
-const SUNSET_STOP_LIST = SUNSET_STOPS.map(({ at, colour }) => `${colour} ${at}px`).join(", ");
-export const sunsetGradient = () => `linear-gradient(to bottom, ${SUNSET_STOP_LIST})`;
+export const sunsetColours = (columns, rows, cellHeight, text) => gradientColours(columns, rows, cellHeight, text, SUNSET_STOPS);
+export const gradientOf = (stops) => `linear-gradient(to bottom, ${stops.map(({ at, colour }) => `${colour} ${at}px`).join(", ")})`;
+export const sunsetGradient = () => gradientOf(SUNSET_STOPS);
 export const bigClouds = (layer, smallest) => {
     const { pixels, width, height } = layer;
     const out = new Uint8ClampedArray(pixels);
@@ -687,13 +792,13 @@ const cellOf = (sky, left, top, width, height, look, index, shown, pushX, pushY)
     paletteAt(style.edge, shade, glyph);
     return best;
 };
-const momentAt = (sky, seconds, theme) => {
-    const style = THEMES[theme];
+const momentAt = (sky, seconds, variant) => {
+    const style = THEMES[variant] ?? THEMES["ocean-dark"];
     Object.assign(sky.now, {
         seconds,
         style,
-        map: sky.still.rgb[theme],
-        clouds: style.clouds ? sky.cloudsOf[theme]() : undefined,
+        map: sky.still.rgb[variant] ?? sky.still.rgb["ocean-dark"],
+        clouds: style.clouds ? sky.cloudsOf[variant]() : undefined,
         nearShift: drift(seconds, WIND.near, 0),
         farShift: drift(seconds, WIND.far, FAR_LAG),
     });
@@ -713,15 +818,11 @@ export const skyCells = ({ still, shapes, near, far, }) => {
             const glyph = lines[(i - c) / columns][c];
             return glyph === undefined ? 0 : Math.max(0, SKY_RAMP.indexOf(glyph)) / (SKY_RAMP.length - 1);
         }),
-        cloudsOf: {
-            light: cloudsFor(THEMES.light),
-            dark: cloudsFor(THEMES.dark),
-            sunset: cloudsFor(THEMES.sunset),
-        },
+        cloudsOf: Object.fromEntries(Object.entries(THEMES).map(([variant, style]) => [variant, cloudsFor(style)])),
         now: {
             seconds: 0,
-            style: THEMES.light,
-            map: still.rgb.light,
+            style: THEMES["ocean-dark"],
+            map: still.rgb["ocean-dark"],
             clouds: undefined,
             nearShift: 0,
             farShift: 0,
@@ -729,8 +830,8 @@ export const skyCells = ({ still, shapes, near, far, }) => {
     };
     const cellAt = (left, top, width, height, look, index, shown, pushX, pushY) => cellOf(sky, left, top, width, height, look, index, shown, pushX, pushY);
     return {
-        at: (seconds, theme) => {
-            momentAt(sky, seconds, theme);
+        at: (seconds, variant) => {
+            momentAt(sky, seconds, variant);
             return cellAt;
         },
         indexAt: (x, y) => stillIndex(still, x, y),

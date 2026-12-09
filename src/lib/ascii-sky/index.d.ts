@@ -1,9 +1,9 @@
-import { type SkyTheme } from "./cells.js";
-import { type Sky, type ThemeChoice } from "./engine.js";
-import { type Stars } from "./shade.js";
-export type { SkyTheme } from "./cells.js";
-export { CONTROLS, type ThemeChoice } from "./engine.js";
-export { NIGHT, type Stars } from "./shade.js";
+import { type SkyAppearance, type SkyThemeName, type SkyVariant, type Stars } from "./cells.js";
+import { type Sky } from "./engine.js";
+export type { SkyAppearance, SkyThemeName, SkyVariant, Stars } from "./cells.js";
+export { CONTROLS } from "./engine.js";
+export { resolveSkyVariant } from "./cells.js";
+export { NIGHT } from "./shade.js";
 export declare const sky: {
     columns: number;
     rows: number;
@@ -26,9 +26,11 @@ export type StillSkyStyle = {
     imageRendering: "pixelated";
     opacity: number;
 };
-export declare const stillSky: (theme: SkyTheme, assets?: SkyAssets) => StillSkyStyle;
+export declare const stillSky: (variant?: SkyVariant, assets?: SkyAssets) => StillSkyStyle;
 export type MountOptions = {
-    theme?: ThemeChoice;
+    appearance?: SkyAppearance;
+    skyTheme?: SkyThemeName;
+    variant?: SkyVariant;
     assets?: SkyAssets;
     faintFrom?: number;
     ignore?: string;
@@ -37,4 +39,4 @@ export type MountOptions = {
 export type MountedSky = Sky & {
     ready: Promise<void>;
 };
-export declare const mountSky: (canvas: HTMLCanvasElement, { theme, assets, faintFrom, ignore, night, }?: MountOptions) => MountedSky;
+export declare const mountSky: (canvas: HTMLCanvasElement, { appearance, skyTheme, variant, assets, faintFrom, ignore, night, }?: MountOptions) => MountedSky;

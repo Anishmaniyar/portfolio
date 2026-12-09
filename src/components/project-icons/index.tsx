@@ -1,6 +1,10 @@
 import type { Project } from "../../data/projects";
 import AscendIcon from "./AscendIcon";
+import CacheFlowIcon from "./CacheFlowIcon";
 import CruorIcon from "./CruorIcon";
+import CurbIcon from "./CurbIcon";
+import LeyIcon from "./LeyIcon";
+import SnapIcon from "./SnapIcon";
 import ZoltIcon from "./ZoltIcon";
 
 /*
@@ -11,5 +15,9 @@ import ZoltIcon from "./ZoltIcon";
 export function ProjectIcon({ id }: { id: Project["id"] }) {
   if (id === "zolt") return <ZoltIcon />;
   if (id === "ascend") return <AscendIcon />;
-  return <CruorIcon />;
+  if (id === "cruor") return <CruorIcon />;
+  if (id === "snap") return <SnapIcon />;
+  if (id === "ley") return <LeyIcon />;
+  if (id === "curb") return <CurbIcon />;
+  return <CacheFlowIcon />;
 }

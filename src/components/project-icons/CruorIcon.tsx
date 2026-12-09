@@ -13,7 +13,7 @@ import Image from "next/image";
 export default function CruorIcon() {
   return (
     <Image
-      src="/images/cruor-mark.png"
+      src="/images/cruor-mark-v2.png"
       alt=""
       width={28}
       height={28}
