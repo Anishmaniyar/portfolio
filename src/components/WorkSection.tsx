@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { getFeaturedProjects } from "../data/projects";
 import ProjectList from "./ProjectList";
 
 export default function WorkSection() {
@@ -16,7 +17,7 @@ export default function WorkSection() {
           View all projects <span aria-hidden="true">→</span>
         </Link>
       </div>
-      <ProjectList featuredOnly />
+      <ProjectList projects={getFeaturedProjects()} />
     </section>
   );
 }

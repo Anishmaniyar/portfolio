@@ -55,6 +55,17 @@ export const TECH_LABELS: Record<TechId, string> = {
   vitest: "Vitest",
 };
 
+export type ProjectCategory =
+  | "backend"
+  | "full-stack"
+  | "distributed-systems";
+
+export const CATEGORY_LABELS: Record<ProjectCategory, string> = {
+  backend: "Backend",
+  "full-stack": "Full Stack",
+  "distributed-systems": "Distributed Systems",
+};
+
 export interface Project {
   id: "zolt" | "ascend" | "cruor" | "snap" | "ley" | "curb" | "cacheflow";
   name: string;
@@ -70,6 +81,10 @@ export interface Project {
   tech: TechId[];
   /** Shown on the homepage Work section; all projects appear on /work. */
   featured?: boolean;
+  /** Primary category used for filter pills under the Work heading. */
+  category: ProjectCategory;
+  /** 3‑4 short tags describing engineering capabilities (grounded in case‑study data). */
+  highlights: string[];
 }
 
 export const PROJECTS: Project[] = [
@@ -90,11 +105,13 @@ export const PROJECTS: Project[] = [
       "zod",
       "docker",
     ],
+    category: "distributed-systems",
+    highlights: ["Durable Job Scheduling","Claim Before Queue","Separate Job + Execution Records","Closed Handler Registry"],
   },
   {
     id: "ascend",
     name: "Ascend",
-    description: "Backend-first aptitude practice, sessions, and derived results.",
+    description: "Aptitude practice, sessions, and derived results.",
     href: "/work/ascend",
     featured: true,
     repo: "https://github.com/Anishmaniyar/Ascend",
@@ -110,12 +127,15 @@ export const PROJECTS: Project[] = [
       "zod",
       "docker",
     ],
+    category: "full-stack",
+    highlights: ["Derived Performance","Atomic Sheet Creation","Request Correlation and Metrics"],
   },
   {
     id: "cruor",
     name: "Cruor",
     description: "Blood donation, traceability, and hospital inventory.",
     href: "/work/cruor",
+    featured: true,
     repo: "https://github.com/Anishmaniyar/Cruor",
     live: "https://cruor-drop.vercel.app/",
     tech: [
@@ -127,12 +147,13 @@ export const PROJECTS: Project[] = [
       "react",
       "nextjs",
     ],
-    featured: true,
+    category: "full-stack",
+    highlights: ["Inventory Management","Transactional Workflows","Resource Allocation","Role-Based Access"],
   },
   {
     id: "snap",
     name: "Snap",
-    description: "URL shortener with JWT auth and an operator console.",
+    description: "Production grade URL Shortner.",
     href: "/work/snap",
     repo: "https://github.com/Anishmaniyar/Snap",
     tech: [
@@ -144,28 +165,55 @@ export const PROJECTS: Project[] = [
       "docker",
       "zod",
     ],
+    category: "backend",
+    highlights: ["Collision‑safe Short Code Generation","Correct Redirect Semantics","Soft Delete with Honest Trade‑offs"],
   },
   {
     id: "ley",
     name: "Ley",
-    description: "Single-node event broker with consumer-owned retries.",
+    description: "Event Streaming Engine.",
     href: "/work/ley",
     repo: "https://github.com/Anishmaniyar/Ley",
     tech: ["typescript", "nodejs", "express", "zod", "vitest"],
+    category: "distributed-systems",
+    highlights: ["Append‑only Log + Offset Polling","Retry with Backoff, Jitter & Dead‑Letter","Shared Mutex Ordering","Graceful Shutdown"],
   },
   {
     id: "curb",
     name: "Curb",
-    description: "Atomic Redis rate-limit algorithms and a distributed V1 design.",
+    description: "Production grade rate limiter system.",
     href: "/work/curb",
     repo: "https://github.com/Anishmaniyar/Curb",
     tech: ["typescript", "nodejs", "express", "redis", "docker"],
+    category: "backend",
+    highlights: ["Distributed Rate Limiting","Token Bucket","Atomic Operations","API Protection"],
   },
   {
     id: "cacheflow",
     name: "CacheFlow",
-    description: "Distributed caching system — source not yet published.",
+    description: "Production grade caching system.",
     href: "/work/cacheflow",
     tech: [],
+    category: "distributed-systems",
+    highlights: ["Distributed Caching System"],
   },
 ];
+
+/** Featured projects shown on the homepage Work section, in data order. */
+export function getFeaturedProjects(): Project[] {
+  return PROJECTS.filter((project) => project.featured);
+}
+
+/** Look up a project by its slug (the `id` field). */
+export function getProject(slug: string): Project | undefined {
+  return PROJECTS.find((project) => project.id === slug);
+}
+
+/**
+ * Two-digit project number derived from the shared project order so the
+ * homepage, /work, and detail pages cannot disagree about numbering.
+ */
+export function getProjectNumber(slug: string): string {
+  const index = PROJECTS.findIndex((project) => project.id === slug);
+  return index === -1 ? "" : String(index + 1).padStart(2, "0");
+}

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Google_Sans_Flex } from "next/font/google";
+import { Google_Sans_Flex, JetBrains_Mono } from "next/font/google";
 import CommandPalette from "../components/CommandPalette";
 import SoundProvider from "../components/SoundProvider";
 import {
@@ -12,6 +12,13 @@ import "./globals.css";
 
 const bodyFont = Google_Sans_Flex({
   variable: "--font-body",
+  subsets: ["latin"],
+  weight: "variable",
+  adjustFontFallback: false,
+});
+
+const monoFont = JetBrains_Mono({
+  variable: "--font-mono",
   subsets: ["latin"],
   weight: "variable",
   adjustFontFallback: false,
@@ -48,7 +55,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${bodyFont.variable} h-full antialiased`}
+      className={`${bodyFont.variable} ${monoFont.variable} h-full antialiased`}
     >
       <body suppressHydrationWarning className="min-h-full flex flex-col">
         <script

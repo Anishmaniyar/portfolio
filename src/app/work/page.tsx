@@ -20,7 +20,7 @@ export default function AllWorkPage() {
           </Link>
           <section aria-labelledby="all-work-heading">
             <h2 id="all-work-heading">Work</h2>
-            <ProjectList />
+            <ProjectList showFilters />
           </section>
         </div>
         <SiteFooter />

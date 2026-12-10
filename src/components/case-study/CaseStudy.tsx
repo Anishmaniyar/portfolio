@@ -1,6 +1,10 @@
 import Link from "next/link";
 import type { CaseStudy } from "../../data/case-studies";
 import { getCaseStudyNeighbors } from "../../data/case-studies";
+import {
+  getProject,
+  getProjectNumber,
+} from "../../data/projects";
 import { ProjectIcon } from "../project-icons";
 import ArchitectureDiagram from "./ArchitectureDiagram";
 import GoToTop from "./GoToTop";
@@ -19,9 +23,14 @@ function sectionId(study: CaseStudy, name: string) {
 
 export default function CaseStudyPage({ study }: { study: CaseStudy }) {
   const { prev, next } = getCaseStudyNeighbors(study.slug);
+  const project = getProject(study.slug);
+  const number = getProjectNumber(study.slug);
+  const name = project?.name ?? study.name;
+  const repo = project?.repo ?? study.repo;
+  const live = project?.live ?? study.live;
+  const tags = project?.highlights ?? [];
   const hasArchitecture =
     study.architecture.intro.length > 0 ||
-    Boolean(study.architecture.components?.length) ||
     Boolean(study.architecture.images?.length);
 
   return (
@@ -31,21 +40,24 @@ export default function CaseStudyPage({ study }: { study: CaseStudy }) {
       </Link>
 
       <header className="cs-hero">
-        <p className="cs-index">Projects / {study.index}</p>
-        <div className="cs-hero-top">
-          <div className="cs-hero-main">
-            <div className="cs-title-row">
-              <span className="cs-logo" aria-hidden="true">
-                <ProjectIcon id={study.slug} />
-              </span>
-              <h1>{study.name}</h1>
-            </div>
-            <p className="cs-summary">{study.summary}</p>
-          </div>
-          {study.repo || study.live ? (
-            <ProjectActions repo={study.repo} live={study.live} />
-          ) : null}
+        <p className="cs-index">Project / {number}</p>
+        <div className="cs-title-row">
+          <span className="cs-logo" aria-hidden="true">
+            <ProjectIcon id={study.slug} />
+          </span>
+          <h1>{name}</h1>
+          {repo || live ? <ProjectActions repo={repo} live={live} /> : null}
         </div>
+        {tags.length > 0 ? (
+          <ul className="cs-tags" aria-label="Engineering focus">
+            {tags.map((tag) => (
+              <li key={tag} className="cs-tag">
+                {tag}
+              </li>
+            ))}
+          </ul>
+        ) : null}
+        <p className="cs-summary">{study.summary}</p>
       </header>
 
       {study.unavailable ? (
@@ -65,9 +77,6 @@ export default function CaseStudyPage({ study }: { study: CaseStudy }) {
                   <li key={fact.label} className="cs-snapshot-item">
                     <p className="cs-snapshot-label">{fact.label}</p>
                     <p className="cs-snapshot-value">{fact.value}</p>
-                    {fact.note ? (
-                      <p className="cs-snapshot-note">{fact.note}</p>
-                    ) : null}
                   </li>
                 ))}
               </ul>
@@ -83,16 +92,6 @@ export default function CaseStudyPage({ study }: { study: CaseStudy }) {
                 </p>
               ))}
               <ArchitectureDiagram images={study.architecture.images} />
-              {study.architecture.components?.length ? (
-                <dl className="cs-components">
-                  {study.architecture.components.map((component) => (
-                    <div key={component.name} className="cs-component">
-                      <dt>{component.name}</dt>
-                      <dd>{component.role}</dd>
-                    </div>
-                  ))}
-                </dl>
-              ) : null}
             </section>
           ) : null}
 
@@ -121,24 +120,7 @@ export default function CaseStudyPage({ study }: { study: CaseStudy }) {
                       </span>
                       <h3>{stage.title}</h3>
                     </div>
-                    <dl className="cs-stage-fields">
-                      <div>
-                        <dt>What happens</dt>
-                        <dd>{stage.what}</dd>
-                      </div>
-                      <div>
-                        <dt>Data flow</dt>
-                        <dd>{stage.data}</dd>
-                      </div>
-                      <div>
-                        <dt>Why it matters</dt>
-                        <dd>{stage.why}</dd>
-                      </div>
-                      <div>
-                        <dt>Failure handling</dt>
-                        <dd>{stage.failure}</dd>
-                      </div>
-                    </dl>
+                    <p className="cs-stage-desc">{stage.description}</p>
                   </li>
                 ))}
               </ol>
@@ -154,20 +136,7 @@ export default function CaseStudyPage({ study }: { study: CaseStudy }) {
                 {study.highlights.map((highlight) => (
                   <article key={highlight.title} className="cs-highlight">
                     <h3>{highlight.title}</h3>
-                    <dl className="cs-field-list">
-                      <div>
-                        <dt>Problem</dt>
-                        <dd>{highlight.problem}</dd>
-                      </div>
-                      <div>
-                        <dt>Implementation</dt>
-                        <dd>{highlight.implementation}</dd>
-                      </div>
-                      <div>
-                        <dt>Benefit</dt>
-                        <dd>{highlight.benefit}</dd>
-                      </div>
-                    </dl>
+                    <p className="cs-highlight-desc">{highlight.description}</p>
                   </article>
                 ))}
               </div>

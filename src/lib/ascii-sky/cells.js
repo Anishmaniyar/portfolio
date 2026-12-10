@@ -219,14 +219,15 @@ export const THEMES = {
     },
     "ocean-dark": {
         inside: codes(" .:;o8%#@"),
-        tile: palette("#ffffff", "#e6edf8", "#bccbe4", "#8a9fc6"),
-        glyph: palette("#c6d4ea", "#aebfdc", "#8ea3c8", "#6d83ad"),
-        edge: palette("#ffffff", "#e6edf8", "#bccbe4", "#8a9fc6"),
+        tile: palette("#34557a", "#2c4a6b", "#253e5a", "#1e344c"),
+        glyph: palette("#8fc7e9", "#9fd4f1", "#aadff9", "#b8e8fc"),
+        edge: palette("#a8dcf8", "#b5e3fb", "#c2eaff", "#d0f2ff"),
         wash: { thin: 0.18, dense: 0.42 },
+        cloudFill: 0.82,
         smallestCloud: 0,
-        clouds: false,
-        farClouds: false,
-        glow: hex("#d6f0ff"),
+        clouds: true,
+        farClouds: true,
+        glow: hex("#bdeaff"),
         windTint: { glyph: 1, tile: 0 },
         night: NIGHT,
         image: "dark",
@@ -774,7 +775,8 @@ const cellOf = (sky, left, top, width, height, look, index, shown, pushX, pushY)
     const fill = (isInside
         ? smoothstep(TILE_FILL.insideFrom, TILE_FILL.full, coverage)
         : TILE_FILL.edge * smoothstep(TILE_FILL.edgeFrom, TILE_FILL.full, coverage)) *
-        (isOnNear ? 1 : TILE_FILL.far);
+        (isOnNear ? 1 : TILE_FILL.far) *
+        (style.cloudFill ?? 1);
     const tileAlpha = fill + (1 - fill) * wash;
     for (let k = 0; k < tile.length; k += 1) {
         tile[k] = (fill * tileColour[k] + (1 - fill) * wash * tile[k]) / tileAlpha;

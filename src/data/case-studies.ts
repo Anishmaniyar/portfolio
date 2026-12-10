@@ -60,21 +60,14 @@ export interface CaseStudyArchitecture {
 
 export interface CaseStudyStage {
   title: string;
-  /** What happens in this stage. */
-  what: string;
-  /** What data moves, and between which components. */
-  data: string;
-  /** Why the stage is designed this way. */
-  why: string;
-  /** What the implementation does when this stage fails. */
-  failure: string;
+  /** One concise paragraph: what happens and why it matters. */
+  description: string;
 }
 
 export interface EngineeringHighlight {
   title: string;
-  problem: string;
-  implementation: string;
-  benefit: string;
+  /** One short sentence explaining the decision and its payoff. */
+  description: string;
 }
 
 export interface DesignDecision {
@@ -89,7 +82,6 @@ export interface DesignDecision {
 
 export interface CaseStudy {
   slug: CaseStudySlug;
-  index: string;
   name: string;
   /** Short metadata line; also used for SEO descriptions. */
   tagline: string;
@@ -116,32 +108,15 @@ export interface CaseStudy {
 export const CASE_STUDIES: CaseStudy[] = [
   {
     slug: "zolt",
-    index: "01",
     name: "Zolt",
     tagline: "Durable job scheduling on PostgreSQL, executed through BullMQ.",
     summary:
       "Zolt is a backend job scheduler that records every job in PostgreSQL before any queue sees it. A polling scheduler claims due work and hands it to BullMQ, where a worker pool runs a closed set of handlers and records each attempt as its own execution. V0 is a complete single-scheduler slice; distribution, retries, and recovery are explicitly V1 work.",
     snapshot: [
-      {
-        label: "Maturity",
-        value: "V0 · single scheduler",
-        note: "Functional end-to-end; not distributed or crash-recoverable.",
-      },
-      {
-        label: "Source of truth",
-        value: "PostgreSQL",
-        note: "Jobs live in Postgres; Redis carries delivery only.",
-      },
-      {
-        label: "Claim model",
-        value: "15s poll · batch 100",
-        note: "Due jobs move SCHEDULED → QUEUED before enqueue.",
-      },
-      {
-        label: "Execution",
-        value: "Worker concurrency 5",
-        note: "Closed handler registry; first execution per job in V0.",
-      },
+      { label: "Poll Interval", value: "15 seconds" },
+      { label: "Batch Size", value: "100 jobs" },
+      { label: "Worker Concurrency", value: "5" },
+      { label: "Execution Model", value: "Asynchronous" },
     ],
     architecture: {
       intro: [
@@ -174,64 +149,45 @@ export const CASE_STUDIES: CaseStudy[] = [
     howItWorks: [
       {
         title: "Create a job",
-        what: "A client POSTs a job to /api/v1/jobs. Zod validates the body; the controller writes a row with type, status, run_at, and payload.",
-        data: "HTTP JSON → Zod → jobs row in PostgreSQL. The response returns the persisted job.",
-        why: "Durable state exists before any queue can see the work.",
-        failure:
-          "Malformed payloads are rejected at the boundary; database and application errors flow through AppError middleware. No queue is involved yet.",
+        description:
+          "The API validates the request with Zod and persists the job in PostgreSQL before it enters the queue.",
       },
       {
-        title: "Claim due work",
-        what: "Every 15 seconds the scheduler queries status = SCHEDULED and run_at <= now(), processes up to 100 jobs, flips each to QUEUED, then bulk-enqueues them.",
-        data: "PostgreSQL (status, run_at) index → scheduler → BullMQ/Redis.",
-        why: "The claim is recorded in Postgres before delivery, so the database reflects what is in flight; the composite index matches the recurring query.",
-        failure:
-          "V0 has one scheduler and no row-level locking or reconciliation. A crash mid-claim can leave jobs stranded; SKIP LOCKED and recovery are V1.",
+        title: "Claim scheduled jobs",
+        description:
+          "Every 15 seconds, the scheduler claims up to 100 due jobs and sends them to BullMQ for delivery.",
       },
       {
-        title: "Execute",
-        what: "A BullMQ worker with concurrency 5 fetches the job row, creates an execution record, runs the handler registered for the job type, then marks the execution and job COMPLETED or FAILED.",
-        data: "Redis → worker → PostgreSQL executions + jobs; handler registry (SEND_EMAIL in V0).",
-        why: "Jobs and executions are separate, so a job keeps a stable identity while each attempt is individually recorded; only pre-registered handlers can run.",
-        failure:
-          "Handler errors are recorded on the execution. V0 writes the first execution only; retry policy enforcement and multi-attempt workflows are V1.",
+        title: "Execute jobs",
+        description:
+          "Workers process jobs with concurrency 5, and each attempt is recorded as its own execution.",
       },
       {
         title: "Read and cancel",
-        what: "GET endpoints read jobs with pagination, status filtering, and allowlisted sorting. PATCH /:id/cancel moves a SCHEDULED job to CANCELLED.",
-        data: "API → PostgreSQL reads and updates.",
-        why: "Cancellation is a narrow state transition, not a queue operation.",
-        failure:
-          "Unknown jobs and invalid transitions surface as API errors; a QUEUED job is no longer cancellable through this path.",
+        description:
+          "Paginated APIs support status filtering and allowlisted sorting, while scheduled jobs can be cancelled through a narrow state transition.",
       },
     ],
     highlights: [
       {
-        title: "Jobs are not executions",
-        problem:
-          "Retries against a single job row overwrite the record of what ran.",
-        implementation:
-          "Separate jobs and executions tables; each execution stores attempt, status, timestamps, and error.",
-        benefit:
-          "A stable job identity with per-attempt history. V0 records the first execution; the model is ready for multiple attempts.",
+        title: "Separate job and execution state",
+        description:
+          "A job keeps a stable identity while every attempt is stored as its own execution record.",
       },
       {
-        title: "Claim before queue",
-        problem:
-          "A queue is not durable, so enqueueing before recording the claim can lose work.",
-        implementation:
-          "The scheduler flips SCHEDULED → QUEUED in PostgreSQL, served by a (status, run_at) index, then bulk-enqueues into BullMQ.",
-        benefit:
-          "The database reflects what is in flight. Claiming is single-instance in V0; SKIP LOCKED and reconciliation are V1.",
+        title: "Database-first scheduling",
+        description:
+          "Due jobs are claimed in PostgreSQL before BullMQ receives them, so the database stays authoritative.",
       },
       {
-        title: "Closed handler set, validated boundary",
-        problem:
-          "Arbitrary job execution and malformed writes are unsafe.",
-        implementation:
-          "Only pre-registered handlers run (SEND_EMAIL in V0); every write endpoint is Zod-validated behind AppError middleware.",
-        benefit:
-          "Explicit executable operations and malformed payloads stopped before business logic. New job types require a registered handler.",
+        title: "Controlled execution",
+        description:
+          "Workers can run only pre-registered handlers, keeping the executable surface explicit.",
+      },
+      {
+        title: "Explicit state transitions",
+        description:
+          "Job lifecycle changes such as SCHEDULED → QUEUED and SCHEDULED → CANCELLED are narrow, validated updates.",
       },
     ],
     decisions: [
@@ -310,7 +266,6 @@ export const CASE_STUDIES: CaseStudy[] = [
   },
   {
     slug: "ascend",
-    index: "02",
     name: "Ascend",
     tagline:
       "Backend-first aptitude practice: topics, sessions, attempts, derived performance.",
@@ -369,89 +324,51 @@ export const CASE_STUDIES: CaseStudy[] = [
     ],
     howItWorks: [
       {
-        title: "Authenticate",
-        what: "Google OAuth redirects to the API, which creates or loads the user and profile, opens an AuthSession, sets an httpOnly refresh cookie, and redirects to the web app.",
-        data: "Google → API callback → User/Profile/AuthSession rows → httpOnly cookie.",
-        why: "Google is the only sign-in method; the refresh token stays out of JavaScript.",
-        failure:
-          "Missing or expired access tokens return 401. Logout revokes the session and clears the cookie; refresh-token rotation has no reuse detection yet.",
+        title: "Authenticate with Google",
+        description:
+          "Google OAuth creates or loads the user and session, then sets an httpOnly refresh cookie so the token stays out of JavaScript.",
       },
       {
-        title: "Mint an access token",
-        what: "The web app calls POST /auth/refresh with the cookie, receives a short-lived access token, keeps it in memory, and sends it as Authorization: Bearer.",
-        data: "httpOnly cookie → API → in-memory access token.",
-        why: "Short-lived access tokens limit exposure; the refresh token is not readable by scripts.",
-        failure:
-          "An invalid or expired refresh token fails the refresh. Session revocation is limited to logout.",
+        title: "Mint access tokens",
+        description:
+          "The web app exchanges the cookie for a short-lived, in-memory access token and sends it as a Bearer token.",
       },
       {
-        title: "Browse content",
-        what: "GET routes for topics, subtopics, questions, and company sheets run through the layered API and read from PostgreSQL.",
-        data: "API → service → repository → Prisma → PostgreSQL.",
-        why: "Content is relational and reused across sessions and sheets.",
-        failure:
-          "Zod validates params; unknown IDs return not-found errors. Several list endpoints are still unpaginated (documented limitation).",
-      },
-      {
-        title: "Practice",
-        what: "POST /practice-session creates a session; POST /:id/attempts records answers; PATCH /:id/complete closes it; GET /:id/results returns derived results.",
-        data: "API → service (ownership + validation) → Attempt/PracticeSession rows.",
-        why: "The attempt is the source of truth for performance.",
-        failure:
-          "Ownership checks prevent cross-user access; invalid state transitions are rejected in services.",
+        title: "Browse and practice",
+        description:
+          "Validated routes read relational content, create practice sessions, and record attempts with ownership checks.",
       },
       {
         title: "Derive performance",
-        what: "Profile stats, skills, heatmap, history, recommendations, and leaderboard read Attempt → Question → Subtopic → Topic and aggregate at request time.",
-        data: "PostgreSQL reads → application-side aggregation → response.",
-        why: "No summary table means performance cannot drift from attempts.",
-        failure:
-          "Aggregation is unoptimized for large volumes; leaderboard ranking runs in application code and some lists are unpaginated.",
+        description:
+          "Accuracy, skills, heatmaps, streaks, and leaderboards are computed from attempts on read instead of a summary table.",
       },
       {
-        title: "Observe",
-        what: "Every request gets an X-Request-ID; pino logs method, normalized route, status, and duration with secrets redacted; Prometheus metrics expose request counts and latency.",
-        data: "Request → request logger → pino; /metrics → Prometheus.",
-        why: "Operational visibility is part of the backend, not an afterthought.",
-        failure:
-          "Metrics can be protected with METRICS_TOKEN; no CI pipeline exists yet.",
+        title: "Observe requests",
+        description:
+          "Every request carries an X-Request-ID, structured pino logs, and Prometheus counters and latency metrics.",
       },
     ],
     highlights: [
       {
         title: "One job per layer",
-        problem:
-          "Fat controllers make validation, ownership, and multi-step writes hard to reason about.",
-        implementation:
-          "Routes parse, controllers delegate, services own logic and transactions, repositories are the only Prisma callers.",
-        benefit:
-          "Multi-step operations have exactly one home and can be tested at the service boundary.",
+        description:
+          "Routes parse, services own logic and transactions, and repositories are the only Prisma callers.",
       },
       {
         title: "Derived performance",
-        problem:
-          "A stored summary can drift from the attempts it summarizes.",
-        implementation:
-          "Compute accuracy, skills, heatmaps, streaks, and history from Attempt/PracticeSession on read.",
-        benefit:
-          "The performance view always matches the attempts; the documented trade-off is read-time aggregation.",
+        description:
+          "Accuracy, skills, heatmaps, and history are computed from attempts, so views cannot drift from recorded data.",
       },
       {
         title: "Atomic sheet creation",
-        problem: "A sheet and its question mappings can be half-written.",
-        implementation:
-          "Create the sheet and its SheetQuestion mappings in one Prisma transaction; the mapping table lets one question serve many sheets.",
-        benefit:
-          "Content is never partially persisted, and questions are reusable.",
+        description:
+          "A sheet and its question mappings commit in one transaction, so admin content is never half-written.",
       },
       {
         title: "Request correlation and metrics",
-        problem:
-          "A multi-layer API is hard to debug without request identity.",
-        implementation:
-          "X-Request-ID on every request, structured pino logs with redaction, and Prometheus counters/histograms.",
-        benefit:
-          "A request can be traced across logs, and its latency is visible in metrics.",
+        description:
+          "Every request gets an X-Request-ID, structured logs, and Prometheus counters and latency histograms.",
       },
     ],
     decisions: [
@@ -531,7 +448,6 @@ export const CASE_STUDIES: CaseStudy[] = [
   },
   {
     slug: "cruor",
-    index: "03",
     name: "Cruor",
     tagline:
       "Blood-donation lifecycle in one relational system: donor → donation → unit → transfer.",
@@ -595,89 +511,51 @@ export const CASE_STUDIES: CaseStudy[] = [
     ],
     howItWorks: [
       {
-        title: "Authenticate an actor",
-        what: "Donors and hospitals register and log in through separate routes. Login issues an access token and a refresh token as HTTP-only cookies; authenticated requests are identified from them.",
-        data: "Credentials → PostgreSQL → access/refresh cookies.",
-        why: "Donors and hospitals have different capabilities and workflows.",
-        failure:
-          "Invalid credentials fail login. Password change/reset flows exist; rate limiting and MFA are not implemented.",
+        title: "Authenticate donors and hospitals",
+        description:
+          "Separate auth routes issue HTTP-only access and refresh cookies, and services enforce ownership for each actor.",
       },
       {
         title: "Book or join",
-        what: "A donor books an appointment with a hospital or registers for a campaign. The hospital can confirm, mark a no-show, or record the donation.",
-        data: "Appointment or CampaignRegistration rows linked to User and Hospital.",
-        why: "A campaign registration identifies the donor's specific participation, not just the campaign.",
-        failure:
-          "An appointment can be cancelled while BOOKED or CONFIRMED; invalid transitions are rejected.",
+        description:
+          "A donor books an appointment or registers for a campaign; the hospital can confirm, mark a no-show, or record the donation.",
       },
       {
         title: "Record a donation",
-        what: "A donation is created from an appointment ID or a campaign registration ID. The service writes the Donation, creates the BloodUnit, and updates the source state in one transaction.",
-        data: "Transaction across Donation + BloodUnit + Appointment/CampaignRegistration.",
-        why: "The workflow cannot persist a donation without its unit, or a unit without a donation.",
-        failure:
-          "Any failure rolls the whole transaction back. Recording the donation is what completes the appointment; there is no separate complete step.",
+        description:
+          "The donation, its blood unit, and the source appointment or registration commit in one database transaction.",
       },
       {
-        title: "Derive inventory",
-        what: "Each BloodUnit tracks hospital, source donation, blood group, collection/expiration dates, volume, storage location, and status. The inventory view filters and groups units for a hospital.",
-        data: "BloodUnit rows → derived inventory query.",
-        why: "Inventory has its own lifecycle and every unit traces back to a donation.",
-        failure:
-          "Automatic expiry processing and background jobs are not implemented; they remain on the roadmap.",
+        title: "Track unit-level inventory",
+        description:
+          "Each physical unit is its own row with blood group, dates, volume, location, and status, so inventory stays traceable.",
       },
       {
         title: "Request blood across hospitals",
-        what: "A hospital creates a general BloodRequest for a blood group and quantity. Other hospitals respond with their own BloodRequestResponse (ACCEPT as an offer, or REJECT). The requester selects one accepted offer, then allocation/transfer proceeds.",
-        data: "BloodRequest + BloodRequestResponse rows; request state transition on selection.",
-        why: "Multiple hospitals can respond independently, which a one-to-one request/status model cannot represent.",
-        failure:
-          "V1 handles the basic accept/select/transfer path; row-level locking, optimistic checks, and reservation at accept-time are future hardening.",
-      },
-      {
-        title: "Serve the client",
-        what: "The Next.js client talks to the versioned REST API for donor and hospital views.",
-        data: "Web client → /api/v1 → modules → Prisma → PostgreSQL.",
-        why: "A single API boundary keeps the web client thin.",
-        failure:
-          "Caching, workers, notifications, and observability are not in place.",
+        description:
+          "A hospital creates a request, other hospitals submit independent offers, and the requester selects one offer to allocate and transfer.",
       },
     ],
     highlights: [
       {
         title: "Transactional donations",
-        problem:
-          "A donation, its blood unit, and the source-state update are separate writes that can partially fail.",
-        implementation:
-          "Wrap all three in one database transaction in the service layer.",
-        benefit:
-          "No donation without a unit and no unit without a donation; the lifecycle stays consistent.",
+        description:
+          "A donation, its unit, and the source-state update commit together, so the lifecycle cannot be half-written.",
       },
       {
         title: "Units, not counters",
-        problem:
-          "A stored inventory count loses traceability and cannot model per-unit expiry or status.",
-        implementation:
-          "Persist each physical unit as a BloodUnit row linked to its source donation; derive inventory by filtering and grouping.",
-        benefit:
-          "Every unit is traceable and can transition independently.",
+        description:
+          "Each blood unit is persisted as its own row, preserving per-unit expiry, status, and traceability.",
       },
       {
         title: "Independent offers",
-        problem:
-          "Several hospitals can accept the same request, which a single status field cannot represent.",
-        implementation:
-          "Store one BloodRequestResponse per hospital; an ACCEPT is an offer, and selection is a state transition on the request.",
-        benefit:
-          "The schema models the real conflict instead of hiding it in application code.",
+        description:
+          "Each hospital response is a separate row, so several hospitals can offer against one request.",
       },
       {
         title: "Role-specific auth",
-        problem:
-          "Donors and hospitals have different resource ownership rules.",
-        implementation:
-          "Separate donor and hospital auth routes, HTTP-only tokens, and ownership checks in services.",
-        benefit: "Each actor sees and mutates only its own resources.",
+        description:
+          "Donor and hospital routes use separate auth flows and ownership checks for their own resources.",
       },
     ],
     decisions: [
@@ -762,7 +640,6 @@ export const CASE_STUDIES: CaseStudy[] = [
   },
   {
     slug: "snap",
-    index: "04",
     name: "Snap",
     tagline:
       "A production-shaped URL shortener with JWT auth and an operator console.",
@@ -812,80 +689,50 @@ export const CASE_STUDIES: CaseStudy[] = [
     howItWorks: [
       {
         title: "Sign up or log in",
-        what: "Auth routes validate the body with Zod, hash or verify the password with bcrypt, and issue an access JWT (15 minutes) and a refresh JWT (7 days).",
-        data: "Credentials → PostgreSQL User row → signed tokens.",
-        why: "Authenticated management routes need a bearer identity.",
-        failure:
-          "Invalid credentials fail with 401. Logout is client-side only; there is no refresh endpoint and no server-side revocation.",
+        description:
+          "Auth routes validate input and hash passwords, issuing a 15-minute access JWT and a 7-day refresh JWT.",
       },
       {
-        title: "Create a link",
-        what: "POST /api/v1/urls runs request logging, metrics, bearer auth, and Zod validation, then calls createShortUrl. A generated 6-character Base62 code retries up to five times on a unique collision; a custom alias gets one insert and returns 409 if taken.",
-        data: "JSON → validation → service → Prisma → Url row; response includes shortUrl.",
-        why: "The short code must be unique without turning collisions into user-visible failures.",
-        failure:
-          "400 for invalid bodies/aliases, 401 for auth, 409 for alias conflicts.",
+        title: "Create a short link",
+        description:
+          "Generated 6-character Base62 codes retry up to five times on collisions, while custom aliases return 409 when taken.",
       },
       {
         title: "Follow a link",
-        what: "GET /:shortCode looks up the code, returns 404 when missing or inactive, 410 when expired, and otherwise a 302 redirect to the original URL.",
-        data: "PostgreSQL read → HTTP 302 Location.",
-        why: "The redirect path is public and must have correct HTTP semantics.",
-        failure:
-          "Each redirect is a database read; Redis is configured but no client exists, so there is no cache yet.",
+        description:
+          "The public redirect returns 404 for missing or inactive links, 410 for expired links, and 302 for valid ones.",
       },
       {
         title: "Manage links",
-        what: "Authenticated routes list the user's active links, read one by id, patch the destination or expiry, and soft-delete by setting isActive to false.",
-        data: "API → Prisma reads and updates on rows owned by the user.",
-        why: "Ownership keeps one user's links out of another's view.",
-        failure:
-          "Soft-deleted rows keep their unique short code, so codes are never reclaimed; there is no cleanup job for expired rows.",
+        description:
+          "Authenticated routes list, update, and soft-delete links owned by the current user.",
       },
       {
-        title: "Operate",
-        what: "Request IDs and redacted pino logs make requests traceable; prom-client exposes counters and a latency histogram; Docker Compose runs the API, PostgreSQL, Prometheus, Grafana, Loki, and Alloy; CI runs the workspace scripts and k6 provides load scripts.",
-        data: "Request → logs + metrics; Compose → observability stack.",
-        why: "The backend is exercised with real operational tooling, not just code.",
-        failure:
-          "There are no unit/integration tests, no CORS or Helmet, and no rate limiting yet.",
+        title: "Operate the service",
+        description:
+          "Request IDs, redacted logs, Prometheus metrics, Docker Compose, CI, and k6 scripts support operation and load testing.",
       },
     ],
     highlights: [
       {
         title: "Collision-safe short codes",
-        problem:
-          "Random codes can collide, and custom aliases can already exist.",
-        implementation:
-          "Generate 6-character Base62 codes and retry up to five times on unique-constraint failure; insert a custom alias once and return 409 on conflict.",
-        benefit:
-          "Creation stays deterministic under contention without leaking database errors.",
+        description:
+          "Generated codes retry on unique-constraint collisions, and custom aliases fail cleanly with 409.",
       },
       {
         title: "Correct redirect semantics",
-        problem:
-          "Missing, inactive, and expired links are different outcomes.",
-        implementation:
-          "Separate checks return 404 for missing/inactive and 410 for expired; successful links return 302 with Location.",
-        benefit: "Clients and crawlers get meaningful HTTP behavior.",
+        description:
+          "Missing, inactive, and expired links return distinct 404, 410, and 302 responses.",
       },
       {
         title: "Soft delete with honest trade-offs",
-        problem:
-          "Hard deletes lose auditability; code reuse can confuse old links.",
-        implementation:
-          "Set isActive to false and keep the row and unique code.",
-        benefit:
-          "Deletion is reversible/auditable; the documented cost is that codes are never reclaimed.",
+        description:
+          "Deletion flips isActive instead of removing the row, preserving auditability at the cost of never reclaiming codes.",
       },
       {
         title: "Production-shaped operations",
-        problem:
-          "A small API still needs request identity, metrics, and a reproducible environment.",
-        implementation:
-          "Request IDs, redacted pino logs, prom-client metrics, Compose observability, CI, and k6 scripts.",
-        benefit:
-          "The project can be operated and load-tested like a service, even before tests and hardening land.",
+        description:
+          "Request IDs, redacted logs, Prometheus metrics, Compose, CI, and k6 make the API operable before it is production-complete.",
       },
     ],
     decisions: [
@@ -957,7 +804,6 @@ export const CASE_STUDIES: CaseStudy[] = [
   },
   {
     slug: "ley",
-    index: "05",
     name: "Ley",
     tagline:
       "A single-node event broker with consumer-owned retries and explicit ordering.",
@@ -976,8 +822,7 @@ export const CASE_STUDIES: CaseStudy[] = [
       },
       {
         label: "Retries",
-        value: "Consumer-owned",
-        note: "5 retries, exponential backoff, 30% jitter, dead-letter list.",
+        value: "5 attempts · backoff + jitter",
       },
       {
         label: "Verification",
@@ -1006,98 +851,51 @@ export const CASE_STUDIES: CaseStudy[] = [
     ],
     howItWorks: [
       {
-        title: "Publish",
-        what: "POST /api/v1/messages validates the message with Zod, assigns the next offset from the current log length, appends a structured clone, and returns 201 with the offset.",
-        data: "HTTP JSON → Zod → in-memory array append; offset = array index.",
-        why: "The synchronous append block gives unique, gap-free offsets and preserves insertion order.",
-        failure:
-          "Malformed JSON or an invalid shape returns 400; rejected messages consume no offset. Unknown routes return 404. A restart loses all messages.",
+        title: "Publish messages",
+        description:
+          "The broker validates JSON with Zod, assigns the next offset synchronously, and appends a structured clone to the log.",
       },
       {
-        title: "Fetch",
-        what: "GET /api/v1/messages?offset=&limit= validates params (defaults 0 and 10), slices the log, clones the messages, and returns them with offset and limit.",
-        data: "In-memory array slice → JSON; empty array at or beyond the end.",
-        why: "Consumers pull by offset and control their own progress; stable reads never see a partial or reordered message.",
-        failure:
-          "Invalid offset/limit returns 400. The broker does not track consumer identity or committed offsets.",
+        title: "Fetch by offset",
+        description:
+          "Consumers pull batches by numeric offset, and reads return cloned slices from a stable log prefix.",
       },
       {
-        title: "Process",
-        what: "The example notification consumer polls a batch of 10 every 1,000 ms, processes messages sequentially, and advances its local offset only after success or after a failed message is successfully scheduled for retry.",
-        data: "Broker batch → consumer offset manager → shared processMessageSafely → processor.",
-        why: "A failed message must not block later messages, and progress belongs to the consumer.",
-        failure:
-          "If retry scheduling is rejected, the offset does not advance. Restarting a consumer resets its in-memory offset, so messages can replay.",
+        title: "Process in order",
+        description:
+          "A consumer runtime polls batches, tracks its own offset, and serializes processing through one shared mutex.",
       },
       {
-        title: "Retry",
-        what: "A failed message becomes a RetryEntry with retry count, nextRetryAt, and structured lastError. The RetryQueue is a min-heap by deadline; the scheduler sleeps until the earliest deadline; delays are 2s × 2^retryCount capped at 20s with ±30% jitter, up to 5 retries (6 attempts).",
-        data: "RetryEntry → min-heap → WakeUpSignal → RetryScheduler → shared processor.",
-        why: "Earliest-deadline-first avoids FIFO head-of-line blocking; jitter prevents thundering herds; a wake signal avoids busy polling.",
-        failure:
-          "Exhausted messages move to an in-memory dead-letter list. Pending retries are lost on process exit; duplicate processing is possible.",
+        title: "Retry failures",
+        description:
+          "Failed messages move into a deadline-ordered min-heap with exponential backoff, jitter, bounded attempts, and a dead-letter list.",
       },
       {
-        title: "Serialize and shut down",
-        what: "One shared AsyncMutex serializes normal and retry processing (global concurrency 1). On SIGINT/SIGTERM the consumer stops fetching, finishes the in-flight message, cancels queued mutex work, and stops the retry scheduler concurrently.",
-        data: "Shutdown signal → AbortSignal → consumer drain + scheduler stop.",
-        why: "A single concurrency point prevents normal and retry paths from racing; shutdown should not interrupt a half-processed message.",
-        failure:
-          "Cancelled work is not counted as a failed retry and does not advance the offset. Pending retry entries are lost; restart replays from offset 0.",
-      },
-      {
-        title: "Ordering",
-        what: "The broker's total order is append order, not timestamp order. Atomic offset assignment happens in one synchronous block; rejected messages create no gaps; reads see a stable prefix.",
-        data: "Publish handlers → synchronous append → offsets.",
-        why: "Consumers share one total order; per-key order is only a projection of it.",
-        failure:
-          "The guarantee depends on the publish path staying synchronous; adding persistence or await between reading and appending would require a mutex or queue.",
+        title: "Shut down cleanly",
+        description:
+          "On SIGINT or SIGTERM the consumer stops fetching, finishes the in-flight message, cancels queued work, and stops the retry scheduler.",
       },
     ],
     highlights: [
       {
         title: "Append-only log with clone isolation",
-        problem:
-          "Mutable caller references could corrupt stored messages, and asynchronous appends could create offset gaps.",
-        implementation:
-          "Module-level array; append pushes a structuredClone; read returns cloned slices; offset assignment is synchronous.",
-        benefit:
-          "Unique, gap-free offsets and stable reads; V0.2's ordering tests exercise concurrent publishing.",
+        description:
+          "Synchronous appends assign gap-free offsets, and structured clones isolate stored messages from callers.",
       },
       {
         title: "Deadline-based retries, not FIFO",
-        problem:
-          "A FIFO retry queue makes an early-ready message wait behind a later deadline.",
-        implementation:
-          "Min-heap ordered by nextRetryAt, a WakeUpSignal, and a scheduler that sleeps until the earliest deadline.",
-        benefit: "Retries execute in deadline order without busy polling.",
+        description:
+          "A min-heap orders retries by deadline, so an early-ready message never waits behind a later one.",
       },
       {
         title: "Backoff with jitter and a dead-letter list",
-        problem:
-          "Immediate or synchronized retries can hammer a failing dependency.",
-        implementation:
-          "2s base × 2^retryCount capped at 20s, ±30% jitter, 5 retries, structured lastError, then an in-memory dead-letter list.",
-        benefit:
-          "Failures get room to recover, retry storms are damped, and exhausted messages remain inspectable.",
+        description:
+          "Failures retry with capped exponential backoff and jitter, then move to a dead-letter list after five attempts.",
       },
       {
         title: "One shared mutex across both paths",
-        problem:
-          "Normal polling and a due retry could process at the same time.",
-        implementation:
-          "Create one AsyncMutex in the consumer entry point and inject the same processMessageSafely into the poll loop and scheduler.",
-        benefit:
-          "Global processing concurrency is exactly one, with one place to change it.",
-      },
-      {
-        title: "Shutdown without half-processed work",
-        problem:
-          "Shutdown mid-message can corrupt processing or miscount a cancelled retry.",
-        implementation:
-          "Abort in-flight fetches, finish the current message, cancel queued mutex work, stop the scheduler concurrently, and do not advance the offset on cancellation.",
-        benefit:
-          "A clean drain with explicit loss semantics for in-memory retries.",
+        description:
+          "Normal polling and retries share one mutex, keeping global processing concurrency at exactly one.",
       },
     ],
     decisions: [
@@ -1181,7 +979,6 @@ export const CASE_STUDIES: CaseStudy[] = [
   },
   {
     slug: "curb",
-    index: "06",
     name: "Curb",
     tagline:
       "Four atomic Redis rate-limit algorithms, with a distributed V1 design.",
@@ -1230,89 +1027,46 @@ export const CASE_STUDIES: CaseStudy[] = [
     ],
     howItWorks: [
       {
-        title: "Route the request (V1 design)",
-        what: "A client sends a request to Nginx, which forwards it to one of several stateless Curb instances.",
-        data: "Client → Nginx → Curb instance.",
-        why: "The point of the design is to prove a shared limit across instances.",
-        failure:
-          "The current app mounts only GET /health; the load-balanced path is a V1 target, not an active route.",
-      },
-      {
-        title: "Resolve identity and build the key",
-        what: "The instance resolves a mock caller identity and builds the key from identity, method, and endpoint.",
-        data: "Request headers → identity → id:method:endpoint key.",
-        why: "Limits are per client, per method, per endpoint.",
-        failure:
-          "Mock identity can be spoofed; real authentication is out of scope for V1.",
+        title: "Resolve identity and key",
+        description:
+          "The V1 path resolves a caller identity and builds a key from identity, method, and endpoint.",
       },
       {
         title: "Run one atomic check",
-        what: "The rate-limit service runs a single Redis EVAL. For token bucket it reads currentToken and lastRefill from a hash, lazily refills from elapsed time, consumes one token if available, and writes the new state.",
-        data: "Node passes Date.now() as ARGV; Redis KEYS/ARGV; one Lua script performs read-decide-write.",
-        why: "A single EVAL removes cross-instance races and reduces round trips.",
-        failure:
-          "Redis is required; a Redis outage has no HA fallback in V1. Lua logic is harder to read, test, and debug.",
+        description:
+          "A single Redis Lua script reads and refills the token bucket, consumes a token if available, and writes the new state.",
       },
       {
         title: "Return the decision",
-        what: "The script returns whether the request is allowed and the remaining budget. Allowed requests continue; rejected requests return 429.",
-        data: "Lua result → service → middleware/route → HTTP response.",
-        why: "The caller gets a consistent decision and visible budget.",
-        failure:
-          "The current tree does not mount the middleware, so no route is actually protected yet.",
+        description:
+          "Allowed requests receive a remaining budget; rejected requests return 429.",
       },
       {
         title: "Compare algorithms",
-        what: "Fixed window uses INCR + EXPIRE; sliding window counter keeps current/previous buckets and a weighted estimate; sliding window log uses a sorted set with ZREMRANGEBYSCORE/ZCARD/ZADD; token bucket uses a hash with lazy refill.",
-        data: "Redis strings, sorted sets, and hashes; TTLs set inside Lua.",
-        why: "Different algorithms trade burst behavior, memory, and precision.",
-        failure:
-          "V1 enforces token bucket; the other three are reference implementations, and scripts are not preloaded with SCRIPT LOAD/EVALSHA.",
+        description:
+          "Fixed window, sliding window counter, sliding window log, and token bucket each use a different Redis structure.",
       },
     ],
     highlights: [
       {
         title: "Atomic Lua decisions",
-        problem:
-          "Separate Redis commands can race across instances and over-allow traffic.",
-        implementation:
-          "One EVAL per check; read, refill, consume, and write happen inside the script.",
-        benefit:
-          "Cross-instance consistency without distributed locks in application code.",
+        description:
+          "Read, refill, consume, and write happen inside one Redis EVAL, avoiding cross-instance races.",
       },
       {
         title: "Token bucket for V1",
-        problem: "Hard fixed windows punish legitimate bursts.",
-        implementation:
-          "Capacity + refill rate, lazy refill from elapsed time, one token per request.",
-        benefit:
-          "Bounded bursts with O(1) state per key; the trade-off is two policy parameters.",
+        description:
+          "Capacity and refill rate allow bounded bursts with O(1) state per key.",
       },
       {
         title: "Per-identity keys",
-        problem:
-          "A single global counter lets one caller consume everyone's budget.",
-        implementation:
-          "Key by identity, method, and endpoint; the sliding window counter adds a window segment.",
-        benefit:
-          "Independent budgets at the granularity the API needs.",
+        description:
+          "Limits are scoped by identity, method, and endpoint instead of one global counter.",
       },
       {
         title: "Four algorithms, one shape",
-        problem:
-          "Different policies need different Redis structures.",
-        implementation:
-          "Each algorithm returns { allowed, remaining, ... } and runs as one script; the module keeps all four together.",
-        benefit:
-          "A consistent integration surface and a reference set for future policies.",
-      },
-      {
-        title: "Honest staging",
-        problem: "Design docs can outrun the code.",
-        implementation:
-          "README and docs distinguish implemented algorithms, V1 design, and the current health-only app.",
-        benefit:
-          "The portfolio can describe the real state without claiming an active rate-limit path.",
+        description:
+          "Four rate-limit algorithms share one result contract, with token bucket selected for enforcement.",
       },
     ],
     decisions: [
@@ -1390,7 +1144,6 @@ export const CASE_STUDIES: CaseStudy[] = [
   },
   {
     slug: "cacheflow",
-    index: "07",
     name: "CacheFlow",
     tagline: "Distributed caching system — source not yet published.",
     summary:

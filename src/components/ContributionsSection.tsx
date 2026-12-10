@@ -1,14 +1,16 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import PacmanOverlay from "@/components/PacmanOverlay";
-import { usePacmanGame } from "@/hooks/usePacmanGame";
-import { cn } from "@/lib/utils";
+import {
+  CELL_PITCH,
+  CELL_SIZE,
+  createPacmanGame,
+} from "@/lib/pacman-engine";
 import type {
   ContributionDay,
   ContributionsData,
   ContributionsErrorCode,
-  ContributionIntensity,
   ContributionWeek,
 } from "@/lib/github-contributions";
 
@@ -37,8 +39,6 @@ const ERROR_CODES: ContributionsErrorCode[] = [
   "unavailable",
 ];
 
-const COMPACT_QUERY = "(max-width: 639px)";
-const COMPACT_WEEKS = 24;
 
 let cachedResult: FetchResult | null = null;
 let inflight: Promise<FetchResult> | null = null;
@@ -124,121 +124,89 @@ function paddedWeeks(
   });
 }
 
-function tooltipClasses(weekIndex: number, dayIndex: number, total: number) {
-  return {
-    "gh-tip-below": dayIndex <= 1,
-    "gh-tip-start": weekIndex <= 1,
-    "gh-tip-end": weekIndex >= total - 2,
-  };
-}
-
-function useCompactWeeks(): boolean {
-  const [compact, setCompact] = useState(
-    () =>
-      typeof window !== "undefined" &&
-      window.matchMedia(COMPACT_QUERY).matches,
-  );
+function Heatmap({ data }: { data: ContributionsData }) {
+  const rootRef = useRef<HTMLDivElement>(null);
+  // Always render the complete grid; the SVG scales proportionally
+  // to the available width on mobile (no cropped or hidden cells).
+  const weeks = paddedWeeks(data.weeks);
+  const columns = weeks.length;
+  const width = columns * CELL_PITCH - (CELL_PITCH - CELL_SIZE);
+  const height = 7 * CELL_PITCH - (CELL_PITCH - CELL_SIZE);
 
   useEffect(() => {
-    const query = window.matchMedia(COMPACT_QUERY);
-    const update = () => setCompact(query.matches);
-    update();
-    query.addEventListener("change", update);
-    return () => query.removeEventListener("change", update);
-  }, []);
-
-  return compact;
-}
-
-function Heatmap({ data }: { data: ContributionsData }) {
-  const compact = useCompactWeeks();
-  const [activeKey, setActiveKey] = useState<string | null>(null);
-  const allWeeks = paddedWeeks(data.weeks);
-  const weeks = compact ? allWeeks.slice(-COMPACT_WEEKS) : allWeeks;
-  const {
-    playfieldRef,
-    pacmanRef,
-    spriteRef,
-    paused,
-    startManualGame,
-    togglePause,
-  } = usePacmanGame(weeks.length);
+    if (!rootRef.current) return;
+    const engine = createPacmanGame(rootRef.current);
+    return () => engine.destroy();
+  }, [columns]);
 
   return (
-    <>
-      <div className="gh-grid-wrap">
-        <div
-          ref={playfieldRef}
-          className="gh-playfield"
-          role="group"
-          tabIndex={-1}
-          aria-label="GitHub contribution heatmap with Pac-Man"
-        >
-          <div className="gh-calendar">
-            <div className="gh-weeks">
-              {weeks.map((week, weekIndex) => (
-                <div key={weekIndex} className="gh-week">
-                  {week.map((day, dayIndex) => {
-                    const key = `${weekIndex}-${dayIndex}`;
-                    return day ? (
-                      <button
-                        key={key}
-                        type="button"
-                        className={cn(
-                          "gh-cell",
-                          `gh-level-${day.intensity as ContributionIntensity}`,
-                          tooltipClasses(weekIndex, dayIndex, weeks.length),
-                        )}
-                        data-tip={formatTooltip(day)}
-                        data-tip-active={activeKey === key ? "" : undefined}
-                        aria-label={formatTooltip(day)}
-                        onClick={() =>
-                          setActiveKey((current) =>
-                            current === key ? null : key,
-                          )
-                        }
-                        onBlur={() => setActiveKey(null)}
-                      />
-                    ) : (
-                      <span
-                        key={key}
-                        className="gh-cell gh-cell-empty"
-                        aria-hidden="true"
-                      />
-                    );
-                  })}
-                </div>
-              ))}
-            </div>
-          </div>
-          <PacmanOverlay pacmanRef={pacmanRef} spriteRef={spriteRef} />
+    <div ref={rootRef} className="gh-activity">
+      <svg
+        className="gh-grid"
+        data-pacman-board
+        data-columns={columns}
+        viewBox={`0 0 ${width} ${height}`}
+        tabIndex={0}
+        role="group"
+        aria-label="GitHub contributions and Pac-Man game"
+      >
+        {weeks.flatMap((week, col) =>
+          week.map((day, row) =>
+            day ? (
+              <rect
+                key={`${col}-${row}`}
+                data-contribution
+                data-col={col}
+                data-row={row}
+                data-level={day.intensity}
+                x={col * CELL_PITCH}
+                y={row * CELL_PITCH}
+                width={CELL_SIZE}
+                height={CELL_SIZE}
+                rx={2}
+                fill={`var(--gh-level-${day.intensity})`}
+                className="gh-cell"
+              >
+                <title>{formatTooltip(day)}</title>
+              </rect>
+            ) : null,
+          ),
+        )}
+        <PacmanOverlay />
+      </svg>
+
+      <div className="gh-footer">
+        <div className="gh-meta">
+          <span className="gh-meta-count">
+            {data.totalContributions.toLocaleString("en-US")} contributions in the last year
+          </span>
+          <span className="gh-meta-sep" aria-hidden="true">
+            ·
+          </span>
+          <span>Updated {formatUpdated(data.lastUpdated)}</span>
+        </div>
+        <div className="gh-controls">
+          <button type="button" className="gh-control" data-pacman-pause>
+            Pause
+          </button>
+          <button type="button" className="gh-control" data-pacman-play>
+            New Game
+          </button>
         </div>
       </div>
 
-      <div className="gh-controls">
-        <button
-          type="button"
-          className="gh-control"
-          onClick={togglePause}
-          aria-label={paused ? "Resume Pac-Man" : "Pause Pac-Man"}
-        >
-          {paused ? "Resume" : "Pause"}
-        </button>
-        <button type="button" className="gh-control" onClick={startManualGame}>
-          New Game
-        </button>
-      </div>
-
-      <div className="gh-meta">
-        <span className="gh-meta-count">
-          {data.totalContributions.toLocaleString("en-US")} contributions in the last year
+      <div className="gh-game-controls" data-pacman-controls hidden>
+        <span data-pacman-status role="status">
+          Use arrow keys or the controls.
         </span>
-        <span className="gh-meta-sep" aria-hidden="true">
-          ·
-        </span>
-        <span>Updated {formatUpdated(data.lastUpdated)}</span>
+        <div className="gh-directions">
+          <button type="button" className="gh-control" data-pacman-direction="up" aria-label="Move up">↑</button>
+          <button type="button" className="gh-control" data-pacman-direction="left" aria-label="Move left">←</button>
+          <button type="button" className="gh-control" data-pacman-direction="down" aria-label="Move down">↓</button>
+          <button type="button" className="gh-control" data-pacman-direction="right" aria-label="Move right">→</button>
+        </div>
       </div>
-    </>
+    </div>
   );
 }
 

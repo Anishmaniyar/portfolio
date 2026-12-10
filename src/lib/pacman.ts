@@ -14,12 +14,9 @@ export interface Point {
 
 export const PACMAN_STEP_MS = 170;
 
-const DIRECTION_DELTAS: Record<Direction, GridCell> = {
-  right: { col: 1, row: 0 },
-  down: { col: 0, row: 1 },
-  left: { col: -1, row: 0 },
-  up: { col: 0, row: -1 },
-};
+export const CELL_PITCH = 12;
+
+export const CELL_SIZE = 10;
 
 export function easeInOut(t: number): number {
   const clamped = Math.min(Math.max(t, 0), 1);
@@ -41,9 +38,15 @@ export function nextCell(
   cols: number,
   rows: number,
 ): GridCell | null {
-  const delta = DIRECTION_DELTAS[direction];
-  const col = cell.col + delta.col;
-  const row = cell.row + delta.row;
+  const delta: Record<Direction, GridCell> = {
+    right: { col: 1, row: 0 },
+    down: { col: 0, row: 1 },
+    left: { col: -1, row: 0 },
+    up: { col: 0, row: -1 },
+  };
+  const d = delta[direction];
+  const col = cell.col + d.col;
+  const row = cell.row + d.row;
   if (col < 0 || col >= cols || row < 0 || row >= rows) return null;
   return { col, row };
 }
@@ -56,25 +59,58 @@ export function clampCell(cell: GridCell, cols: number, rows: number): GridCell 
   };
 }
 
-export function buildLoopPath(cols: number, rows: number): GridCell[] {
-  if (cols <= 0 || rows <= 0) return [];
-  const path: GridCell[] = [];
+export function sameCell(a: GridCell, b: GridCell): boolean {
+  return a.col === b.col && a.row === b.row;
+}
 
-  for (let row = 0; row < rows; row += 1) {
-    if (row % 2 === 0) {
-      for (let col = 0; col < cols; col += 1) path.push({ col, row });
-    } else {
-      for (let col = cols - 1; col >= 0; col -= 1) path.push({ col, row });
+const BFS_ORDER: Direction[] = ["right", "down", "up", "left"];
+
+/** BFS from `from` over in-grid cells to the nearest cell where
+ * `isTarget(cell)` is true. Returns the first step, or null.
+ * Mirrors the Snake reference's ambient `autoStep` search.
+ */
+export function findBfsStep(
+  from: GridCell,
+  isTarget: (cell: GridCell) => boolean,
+  cols: number,
+  rows: number,
+  isBlocked?: (cell: GridCell) => boolean,
+): GridCell | null {
+  if (cols <= 0 || rows <= 0) return null;
+
+  const visited = new Set<string>([`${from.col},${from.row}`]);
+  const prev = new Map<string, GridCell>();
+  const queue: GridCell[] = [from];
+
+  while (queue.length > 0) {
+    const current = queue.shift()!;
+
+    if (isTarget(current)) {
+      if (sameCell(current, from)) continue;
+
+      // Walk back to the step adjacent to `from`.
+      let step = current;
+      let cursor: GridCell | undefined = current;
+      while (cursor && !sameCell(cursor, from)) {
+        step = cursor;
+        cursor = prev.get(`${cursor.col},${cursor.row}`);
+      }
+      return step;
+    }
+
+    for (const dir of BFS_ORDER) {
+      const next = nextCell(current, dir, cols, rows);
+      if (!next) continue;
+      if (isBlocked?.(next)) continue;
+
+      const k = `${next.col},${next.row}`;
+      if (visited.has(k)) continue;
+
+      visited.add(k);
+      prev.set(k, current);
+      queue.push(next);
     }
   }
 
-  for (let index = path.length - 2; index > 0; index -= 1) {
-    path.push(path[index]);
-  }
-
-  return path;
-}
-
-export function sameCell(a: GridCell, b: GridCell): boolean {
-  return a.col === b.col && a.row === b.row;
+  return null;
 }
