@@ -70,13 +70,17 @@ export default function CaseStudyPage({ study }: { study: CaseStudy }) {
       ) : (
         <>
           {study.snapshot.length > 0 ? (
-            <section aria-labelledby={sectionId(study, "snapshot")}>
-              <h2 id={sectionId(study, "snapshot")}>Engineering snapshot</h2>
+            <section>
               <ul className="cs-snapshot">
                 {study.snapshot.map((fact) => (
                   <li key={fact.label} className="cs-snapshot-item">
-                    <p className="cs-snapshot-label">{fact.label}</p>
+                    {fact.icon ? (
+                      <span className="cs-snapshot-icon" aria-hidden="true">
+                        {fact.icon}
+                      </span>
+                    ) : null}
                     <p className="cs-snapshot-value">{fact.value}</p>
+                    <p className="cs-snapshot-label">{fact.label}</p>
                   </li>
                 ))}
               </ul>
@@ -92,6 +96,28 @@ export default function CaseStudyPage({ study }: { study: CaseStudy }) {
                 </p>
               ))}
               <ArchitectureDiagram images={study.architecture.images} />
+            </section>
+          ) : null}
+
+          {study.video || study.videoPlaceholder ? (
+            <section aria-labelledby={sectionId(study, "video")}>
+              <h2 id={sectionId(study, "video")}>Live demo</h2>
+              {study.video ? (
+                <>
+                  <div className="cs-video-wrap">
+                    <video
+                      src={study.video.src}
+                      controls
+                      className="cs-video"
+                    />
+                  </div>
+                  {study.video.caption && (
+                    <p className="cs-body">{study.video.caption}</p>
+                  )}
+                </>
+              ) : (
+                <p className="cs-body">Coming soon.</p>
+              )}
             </section>
           ) : null}
 
@@ -150,32 +176,18 @@ export default function CaseStudyPage({ study }: { study: CaseStudy }) {
                 {study.decisions.map((decision) => (
                   <article key={decision.title} className="cs-decision">
                     <h3>{decision.title}</h3>
-                    <dl className="cs-field-list">
-                      <div>
-                        <dt>Context</dt>
-                        <dd>{decision.context}</dd>
-                      </div>
-                      <div>
-                        <dt>Alternatives considered</dt>
-                        <dd>{decision.alternatives}</dd>
-                      </div>
-                      <div>
-                        <dt>Decision</dt>
-                        <dd>{decision.decision}</dd>
-                      </div>
-                      <div>
-                        <dt>Reasoning</dt>
-                        <dd>{decision.reasoning}</dd>
-                      </div>
-                      <div>
-                        <dt>Trade-offs</dt>
-                        <dd>{decision.tradeoffs}</dd>
-                      </div>
-                      <div>
-                        <dt>Outcome</dt>
-                        <dd>{decision.outcome}</dd>
-                      </div>
-                    </dl>
+                    {decision.reasoning ? (
+                      <p className="cs-decision-line">
+                        <span className="cs-decision-label">Why -</span>{" "}
+                        {decision.reasoning}
+                      </p>
+                    ) : null}
+                    {decision.outcome ? (
+                      <p className="cs-decision-line">
+                        <span className="cs-decision-label">Impact -</span>{" "}
+                        {decision.outcome}
+                      </p>
+                    ) : null}
                   </article>
                 ))}
               </div>

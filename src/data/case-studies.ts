@@ -45,6 +45,7 @@ export interface SnapshotFact {
   label: string;
   value: string;
   note?: string;
+  icon?: string;
 }
 
 export interface ArchitectureComponent {
@@ -56,6 +57,12 @@ export interface CaseStudyArchitecture {
   intro: string[];
   components?: ArchitectureComponent[];
   images?: ArchitectureImage[];
+}
+
+export interface CaseStudyVideo {
+  src: string;
+  alt: string;
+  caption?: string;
 }
 
 export interface CaseStudyStage {
@@ -72,12 +79,12 @@ export interface EngineeringHighlight {
 
 export interface DesignDecision {
   title: string;
-  context: string;
-  alternatives: string;
-  decision: string;
-  reasoning: string;
-  tradeoffs: string;
-  outcome: string;
+  context?: string;
+  alternatives?: string;
+  decision?: string;
+  reasoning?: string;
+  tradeoffs?: string;
+  outcome?: string;
 }
 
 export interface CaseStudy {
@@ -89,6 +96,8 @@ export interface CaseStudy {
   summary: string;
   snapshot: SnapshotFact[];
   architecture: CaseStudyArchitecture;
+  video?: CaseStudyVideo;
+  videoPlaceholder?: boolean;
   /** Unified problem + approach prose, in order. */
   problemApproach: string[];
   howItWorks: CaseStudyStage[];
@@ -452,27 +461,25 @@ export const CASE_STUDIES: CaseStudy[] = [
     tagline:
       "Blood-donation lifecycle in one relational system: donor → donation → unit → transfer.",
     summary:
-      "Cruor models the full blood-donation lifecycle as one relational system: donors book appointments or join campaigns, hospitals record donations, each donation produces a blood unit, and hospitals can request units from one another. The backend is a modular monolith on PostgreSQL and Prisma, with a Next.js client for donors and hospitals. The core engineering work is in the domain model, transactional writes, and a request/offer model that lets several hospitals respond to one request.",
+      "A donor books, a hospital records the donation, and the new unit can then be requested and transferred. Donor and hospital flows run on separate sessions, and every unit stays traceable from booking to transfer.",
     snapshot: [
       {
-        label: "Maturity",
-        value: "V1 modular monolith",
-        note: "Functional domain workflows; not production-hardened or distributed.",
+        label: "Load-test p95",
+        value: "12.5 ms",
+        note: "Local load test.",
+        icon: "⚡",
       },
       {
-        label: "Lifecycle",
-        value: "Donor → unit → transfer",
-        note: "Appointment or campaign → donation → BloodUnit → request.",
+        label: "Load-test requests",
+        value: "410",
+        note: "0% failures.",
+        icon: "📊",
       },
       {
-        label: "Data",
-        value: "PostgreSQL + Prisma",
-        note: "Relational schema with explicit domain entities.",
-      },
-      {
-        label: "Consistency",
-        value: "Transactional donation",
-        note: "Donation, unit, and source-state update commit together.",
+        label: "Smoke-test p95",
+        value: "5.94 ms",
+        note: "Local smoke test.",
+        icon: "⏱",
       },
     ],
     architecture: {
@@ -491,141 +498,65 @@ export const CASE_STUDIES: CaseStudy[] = [
         {
           src: "/architecture/cruor-donor-flow.webp",
           alt: "Cruor donor user flow diagram",
-          caption: "Cruor — donor user flow",
+          caption: "Donor user flow",
           width: 1536,
           height: 1024,
         },
         {
           src: "/architecture/cruor-hospital-flow.webp",
           alt: "Cruor hospital user flow diagram",
-          caption: "Cruor — hospital user flow",
+          caption: "Hospital user flow",
           width: 1536,
           height: 1024,
         },
       ],
     },
     problemApproach: [
-      "Blood-donation workflows fragment naturally. Donor scheduling, campaign management, donation records, unit-level inventory, and cross-hospital requests are related, but they are easy to build as disconnected processes. Partial writes can leave a donation without its unit, and a single status field cannot represent several hospitals responding to one request.",
-      "Cruor puts the lifecycle in one relational model. A campaign registration is its own entity so a donation can reference the specific donor-campaign relationship; a donation and its blood unit are separate tables so inventory can have its own lifecycle; and each hospital's response to a blood request is its own row so multiple offers can coexist.",
-      "The donation write is the consistency boundary: the donation record, its blood unit, and the source appointment or registration update commit in one transaction. Inter-hospital allocation is a state transition on the request, with stronger concurrency guarantees explicitly left for future hardening.",
+      "Blood-donation workflows fragment naturally: donor scheduling, campaign management, donation records, unit-level inventory, and cross-hospital requests are related but easy to build as disconnected processes. Partial writes can leave a donation without its unit, and a single status field cannot represent several hospitals responding to one request.",
+      "Cruor puts the lifecycle in one relational model. A campaign registration is its own entity so a donation can reference the specific donor-campaign relationship; a donation and its blood unit are separate tables so inventory has its own lifecycle; and each hospital's response to a blood request is its own row so multiple offers can coexist. The donation write is the consistency boundary: the donation record, its blood unit, and the source appointment or registration update commit in one transaction.",
     ],
-    howItWorks: [
-      {
-        title: "Authenticate donors and hospitals",
-        description:
-          "Separate auth routes issue HTTP-only access and refresh cookies, and services enforce ownership for each actor.",
-      },
-      {
-        title: "Book or join",
-        description:
-          "A donor books an appointment or registers for a campaign; the hospital can confirm, mark a no-show, or record the donation.",
-      },
-      {
-        title: "Record a donation",
-        description:
-          "The donation, its blood unit, and the source appointment or registration commit in one database transaction.",
-      },
-      {
-        title: "Track unit-level inventory",
-        description:
-          "Each physical unit is its own row with blood group, dates, volume, location, and status, so inventory stays traceable.",
-      },
-      {
-        title: "Request blood across hospitals",
-        description:
-          "A hospital creates a request, other hospitals submit independent offers, and the requester selects one offer to allocate and transfer.",
-      },
-    ],
-    highlights: [
-      {
-        title: "Transactional donations",
-        description:
-          "A donation, its unit, and the source-state update commit together, so the lifecycle cannot be half-written.",
-      },
-      {
-        title: "Units, not counters",
-        description:
-          "Each blood unit is persisted as its own row, preserving per-unit expiry, status, and traceability.",
-      },
-      {
-        title: "Independent offers",
-        description:
-          "Each hospital response is a separate row, so several hospitals can offer against one request.",
-      },
-      {
-        title: "Role-specific auth",
-        description:
-          "Donor and hospital routes use separate auth flows and ownership checks for their own resources.",
-      },
-    ],
+    howItWorks: [],
+    highlights: [],
     decisions: [
       {
-        title: "Modular monolith",
-        context:
-          "The domain modules are tightly connected through one lifecycle.",
-        alternatives:
-          "Microservices per domain, or a single layer-based application.",
-        decision:
-          "Domain modules in one deployable service with one database.",
+        title: "Atomic donation transaction",
         reasoning:
-          "The workflows are tightly connected and the project is at V1.",
-        tradeoffs: "No horizontal scaling or independent deployment.",
-        outcome:
-          "A functional lifecycle with clear internal boundaries.",
+          "A donation touches a unit and its source record; partial writes corrupt the lifecycle.",
+        outcome: "Donation, unit, and source state commit together or not at all.",
       },
       {
-        title: "Transactional donation workflow",
-        context:
-          "Recording a donation touches the donation, a unit, and the source record.",
-        alternatives:
-          "Sequential writes with compensating actions; eventual consistency.",
-        decision:
-          "One transaction for donation + unit + source state.",
-        reasoning: "Partial persistence corrupts the lifecycle.",
-        tradeoffs: "Transaction scope and contention grow with the workflow.",
-        outcome: "Atomic donation records; no orphans.",
+        title: "Row-level locking on unit allocation",
+        reasoning: "Two hospitals can request the same unit at once.",
+        outcome: "The unit row is locked during allocation; no double claim.",
       },
       {
-        title: "Unit-level inventory",
-        context:
-          "Inventory must support traceability and per-unit status.",
-        alternatives: "Store aggregate counts per blood group.",
-        decision: "BloodUnit rows with derived inventory views.",
-        reasoning:
-          "Traceability and per-unit lifecycle require unit-level records.",
-        tradeoffs: "Inventory queries aggregate more rows.",
-        outcome: "Availability reasons over persisted units.",
+        title: "Idempotent retry writes",
+        reasoning: "Networks fail and clients retry; duplicates would corrupt counts.",
+        outcome: "A retried write creates no second record.",
       },
       {
-        title: "Request/offer model",
-        context:
-          "A request can be visible to many hospitals that respond independently.",
-        alternatives:
-          "One request addressed to one hospital; a single shared status.",
-        decision:
-          "General request + one response row per hospital + selection transition.",
-        reasoning: "Multiple independent responses are the real domain.",
-        tradeoffs: "Concurrency hardening is still future work.",
-        outcome: "Basic accept/select/transfer implemented.",
+        title: "Transactional outbox with BullMQ",
+        reasoning: "A queue outage must not lose a notification.",
+        outcome: "The event is stored with the data change, then queued.",
       },
       {
-        title: "Versioned REST API",
-        context:
-          "The web client needs a stable boundary while the backend evolves.",
-        alternatives: "Unversioned routes, or GraphQL.",
-        decision: "Expose the domain under /api/v1.",
-        reasoning: "Creates room for API evolution.",
-        tradeoffs: "Version discipline must be maintained.",
-        outcome: "Stable client boundary.",
+        title: "Refresh-token rotation with reuse detection",
+        reasoning: "Stolen refresh tokens can be replayed.",
+        outcome: "A replayed token revokes the session.",
+      },
+      {
+        title: "Request logging and metrics",
+        reasoning: "Failures and slowdowns must be visible.",
+        outcome: "Pino logs carry request IDs; Prometheus and Grafana track the API.",
+      },
+      {
+        title: "Containerized API with CI/CD",
+        reasoning: "Releases must be repeatable.",
+        outcome: "GitHub Actions checks and ships a containerized API.",
       },
     ],
-    limitations: [
-      "Inter-hospital allocation handles the basic accept/select/transfer path without stronger concurrency guarantees (row locks, reservation at accept-time)",
-      "No caching, background workers, or notification system",
-      "Blood-unit expiry processing is not automated",
-      "Automated test coverage is incomplete",
-      "Observability (structured logging, metrics, tracing) is not in place",
-    ],
+    limitations: [],
+    videoPlaceholder: true,
     tech: [
       "typescript",
       "nodejs",
@@ -634,6 +565,15 @@ export const CASE_STUDIES: CaseStudy[] = [
       "prisma",
       "react",
       "nextjs",
+      "docker",
+      "githubactions",
+      "vercel",
+      "render",
+      "pino",
+      "prometheus",
+      "grafana",
+      "redis",
+      "bullmq",
     ],
     repo: "https://github.com/Anishmaniyar/Cruor",
     live: "https://cruor-drop.vercel.app/",

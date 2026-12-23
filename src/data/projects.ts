@@ -37,7 +37,13 @@ export type TechId =
   | "nextjs"
   | "docker"
   | "zod"
-  | "vitest";
+  | "vitest"
+  | "githubactions"
+  | "render"
+  | "pino"
+  | "prometheus"
+  | "grafana"
+  | "vercel";
 
 export const TECH_LABELS: Record<TechId, string> = {
   typescript: "TypeScript",
@@ -53,6 +59,12 @@ export const TECH_LABELS: Record<TechId, string> = {
   docker: "Docker",
   zod: "Zod",
   vitest: "Vitest",
+  githubactions: "GitHub Actions",
+  render: "Render",
+  pino: "Pino",
+  prometheus: "Prometheus",
+  grafana: "Grafana",
+  vercel: "Vercel",
 };
 
 export type ProjectCategory =
@@ -148,7 +160,7 @@ export const PROJECTS: Project[] = [
       "nextjs",
     ],
     category: "full-stack",
-    highlights: ["Inventory Management","Transactional Workflows","Resource Allocation","Role-Based Access"],
+    highlights: ["Atomic Donation Transactions","Transactional Outbox Events","Role-Based Access & Sessions","Unit-Level Traceability"],
   },
   {
     id: "snap",

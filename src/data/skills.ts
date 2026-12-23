@@ -56,7 +56,12 @@ export type SkillId =
   | "eslint"
   | "prettier"
   | "zod"
-  | "swagger";
+  | "swagger"
+  | "githubactions"
+  | "render"
+  | "pino"
+  | "prometheus"
+  | "grafana";
 
 export interface Skill {
   id: SkillId;
@@ -156,4 +161,10 @@ export const TECH_BRANDS: Record<TechId, string> = {
   docker: "#2496ED",
   zod: "#408AFF",
   vitest: "#6E9F18",
+  githubactions: "#2088FF",
+  render: "#46E3B7",
+  pino: "#68BA7B",
+  prometheus: "#E6522C",
+  grafana: "#F46800",
+  vercel: "#FFFFFF",
 };

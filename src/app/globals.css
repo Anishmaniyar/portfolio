@@ -951,6 +951,18 @@ video {
   margin: 0 0 4px;
 }
 
+.cs-decision-line {
+  margin: 2px 0 0;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--muted);
+}
+
+.cs-decision-label {
+  color: var(--text-label);
+  font-weight: 500;
+}
+
 .cs-results {
   display: grid;
   gap: 16px;
@@ -2831,7 +2843,7 @@ html[data-theme="light"] {
 .cs-snapshot {
   display: grid;
   gap: 16px 24px;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
   margin: 8px 0 0;
   padding: 0;
   list-style: none;
@@ -2840,6 +2852,17 @@ html[data-theme="light"] {
 .cs-snapshot-item {
   padding-top: 12px;
   border-top: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.cs-snapshot-icon {
+  font-size: 16px;
+  line-height: 20px;
+  color: var(--text-secondary);
+  margin-bottom: 2px;
+  filter: grayscale(1);
 }
 
 .cs-snapshot-label {
@@ -2850,14 +2873,17 @@ html[data-theme="light"] {
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--text-label);
+  order: 2;
 }
 
 .cs-snapshot-value {
-  margin: 4px 0 0;
-  font-size: 15px;
-  line-height: 22px;
-  font-weight: 500;
+  margin: 0;
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 600;
   color: var(--foreground);
+  font-variant-numeric: tabular-nums;
+  order: 1;
 }
 
 .cs-stages {
@@ -2904,6 +2930,22 @@ html[data-theme="light"] {
   font-size: 14px;
   line-height: 22px;
   color: var(--muted);
+}
+
+.cs-video-wrap {
+  margin: 8px 0 0;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--muted);
+}
+
+.cs-video {
+  display: block;
+  width: 100%;
+  max-width: 720px;
+  height: auto;
+  background: var(--muted);
 }
 
 .cs-field-list dt {
